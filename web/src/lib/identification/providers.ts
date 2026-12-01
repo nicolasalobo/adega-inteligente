@@ -35,6 +35,17 @@ export async function consumeIdentificationQuota(
   return data === true;
 }
 
+/**
+ * A conta logada enxerga a própria adega? Se a consulta der certo e não vier nada, o banco não
+ * reconheceu o login (RLS filtra tudo). Se a consulta falhar (rede, schema, permissão), lança o erro
+ * para a rota responder 503, em vez de parecer um problema de login.
+ */
+export async function canSeeOwnCellar(request: AuthenticatedNeonRequest) {
+  const { data, error } = await request.client.from("cellars").select("id").limit(1);
+  if (error) throw new Error("Não foi possível confirmar a adega desta conta.");
+  return Array.isArray(data) && data.length > 0;
+}
+
 export async function findUserBarcodeAssociations(
   request: AuthenticatedNeonRequest,
   ean13: string,
