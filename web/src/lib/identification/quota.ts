@@ -3,6 +3,7 @@
  * O banco responde só "sim" ou "não" ao consumir o limite; "não" acontece tanto quando a conta
  * passou do limite quanto quando o banco não reconheceu o login daquela chamada. Para não mostrar
  * "limite atingido" por engano, um "não" é confirmado vendo se a conta enxerga a própria adega.
+ * Erros de qualquer uma das duas consultas são propagados: a rota os trata como falha temporária (503).
  */
 export type QuotaOutcome = "allowed" | "limit_reached" | "login_not_recognized";
 export type QuotaType = "barcode" | "photo";
