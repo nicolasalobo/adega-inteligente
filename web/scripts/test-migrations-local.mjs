@@ -220,6 +220,13 @@ try {
   const structuredPayload = (country) => `jsonb_build_object('name','Structured test','producer','Producer','vintage','2020','country','${country}','grapes','[]'::jsonb)`;
   assert.match(psql(`${authenticated}${editWine(cellarOne, structuredWine, structuredPayload("Chile"))} COMMIT;`, { expectedFailure: true }).stderr, /Wine edit would violate a shelf rule/);
   assert.equal(psql(`SELECT country FROM public.wines WHERE id='${structuredWine}';`).stdout.trim(), "Uruguay", "rejected wine edit must not modify stored data");
+  const grapePayload = (grapes) => `jsonb_build_object('name','Structured test','producer','Producer','vintage','2020','country','Uruguay','grapes',${grapes})`;
+  psql(`${authenticated}${editWine(cellarOne, structuredWine, grapePayload("jsonb_build_array('Carmenere')"))} COMMIT;`);
+  const grapeShelf = psql(`INSERT INTO public.shelves(cellar_id,name,row_count,column_count,organization,rule_criterion,rule_axis,rule_values) VALUES ('${cellarOne}','Grape rule',1,1,'structured','grape','column',ARRAY['Carmenere']) RETURNING id;`).stdout.trim();
+  psql(`INSERT INTO public.bottles(cellar_id,wine_id,shelf_id,row_number,column_number) VALUES ('${cellarOne}','${structuredWine}','${grapeShelf}',1,1);`);
+  assert.match(psql(`${authenticated}${editWine(cellarOne, structuredWine, grapePayload("jsonb_build_array('Syrah')"))} COMMIT;`, { expectedFailure: true }).stderr, /Wine edit would violate a shelf rule/);
+  psql(`${authenticated}${editWine(cellarOne, structuredWine, grapePayload("jsonb_build_array('Carmenere','Syrah')"))} COMMIT;`);
+  psql(`DELETE FROM public.bottles WHERE shelf_id='${grapeShelf}'; DELETE FROM public.shelves WHERE id='${grapeShelf}';`);
   assert.match(psql(`${authenticated}${moveBottle(secondBottle, structuredShelf, 1, 1)} COMMIT;`, { expectedFailure: true }).stderr, /rule/);
   assert.match(psql(`${authenticated}SELECT public.swap_bottles('${cellarOne}','${secondBottle}','${structuredBottle}'); COMMIT;`, { expectedFailure: true }).stderr, /rule/);
   const afterRejectedSwap = psql(`
