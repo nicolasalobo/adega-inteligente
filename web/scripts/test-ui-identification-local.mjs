@@ -92,18 +92,42 @@ try {
   await modal.getByPlaceholder("Ex.: Bodega del Valle").fill("Produtor de teste");
   await modal.locator("button.picker-cell:not(:disabled)").first().click();
   const submitButton = modal.locator("button[type=submit].primary-button");
+  assert.equal(await submitButton.isDisabled(), true, "safra desconhecida precisa de escolha explícita");
+  await modal.getByPlaceholder("Ex.: 2020").fill("1899");
+  assert.equal(await submitButton.isDisabled(), true, "safra inválida não pode avançar");
+  await modal.getByLabel("Sem safra / não sei").check();
   if (await submitButton.isDisabled()) {
     const selectedCount = await modal.locator("button.picker-cell[aria-pressed=true]").count();
     const shortage = await modal.locator(".picker-shortage").allInnerTexts();
     throw new Error(`Cadastro local não habilitou salvar. Selecionadas: ${selectedCount}. ${shortage.join(" ")}`);
   }
   await submitButton.click();
+  const review = page.getByRole("dialog", { name: "Revise antes de salvar" });
+  const reviewWidth = await review.evaluate((element) => ({ client: element.clientWidth, scroll: element.scrollWidth }));
+  assert.ok(reviewWidth.scroll <= reviewWidth.client + 1, "revisão deve caber no celular sem rolagem horizontal");
+  await review.getByText("Vinho de regressão local", { exact: true }).waitFor();
+  await review.getByText("Sem safra / não sei", { exact: true }).waitFor();
+  await review.getByText(/Linha \d+ · Coluna \d+/).first().waitFor();
+  await review.getByRole("button", { name: "Confirmar e adicionar" }).click();
   await page.getByRole("status").filter({ hasText: "garrafa adicionada à adega" }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Registrar vinho" }).click();
+  const again = page.getByRole("dialog", { name: "Adicionar à adega" });
+  await again.getByPlaceholder("Ex.: Malbec Reserva").fill("Vinho de regressão local");
+  await again.getByPlaceholder("Ex.: Bodega del Valle").fill("Produtor de teste");
+  await again.getByLabel("Sem safra / não sei").check();
+  await again.locator("button.picker-cell:not(:disabled)").first().click();
+  await again.getByRole("button", { name: "Revisar cadastro" }).click();
+  const repeatReview = page.getByRole("dialog", { name: "Revise antes de salvar" });
+  const confirmDuplicate = repeatReview.getByRole("button", { name: "Confirmar e adicionar" });
+  assert.equal(await confirmDuplicate.isDisabled(), true, "duplicata exige confirmação explícita");
+  await repeatReview.getByLabel(/Este vinho já existe/).check();
+  await confirmDuplicate.click();
+  await repeatReview.waitFor({ state: "hidden" });
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Meus vinhos/ }).click();
   await page.getByText("Vinho de regressão local", { exact: true }).waitFor({ state: "visible" });
   assert.deepEqual(blockedRequests, [], "local-only UI test must never reach Neon or external APIs");
-  console.log(`UI local: EAN inválido bloqueado, consulta sem autenticação desativada, scanner cancelável (${activeScannerTracks} tracks de mídia ativos antes do cancelamento), cadastro manual e persistência após recarga aprovados; nenhuma API externa foi chamada.`);
+  console.log(`UI local: EAN inválido bloqueado, scanner cancelável (${activeScannerTracks} tracks ativos antes do cancelamento), safra explícita, revisão, confirmação de duplicata e persistência aprovados; nenhuma API externa foi chamada.`);
 } finally {
   await browser?.close();
   server.kill();

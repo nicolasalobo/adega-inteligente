@@ -19,6 +19,12 @@ export function cleanText(value: string) {
   return value.trim().replace(/\s+/g, " ");
 }
 
+/** Uma safra informada deve ser um ano completo que já aconteceu. */
+export function isValidVintage(value: string, currentYear = new Date().getFullYear()) {
+  const year = value.trim();
+  return /^\d{4}$/.test(year) && Number(year) >= 1900 && Number(year) <= currentYear;
+}
+
 function comparable(value: string) {
   return value.trim().toLocaleLowerCase("pt-BR");
 }

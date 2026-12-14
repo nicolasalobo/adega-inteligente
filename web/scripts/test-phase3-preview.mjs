@@ -102,6 +102,10 @@ async function addWine(page, { name, producer, vintage, country, positions }) {
   await submit.waitFor({ state: "visible" });
   assert.equal(await submit.isEnabled(), true, `O cadastro de ${name} deve habilitar o salvamento depois de selecionar ${quantity} posição(ões).`);
   await submit.click();
+  const review = page.getByRole("dialog", { name: "Revise antes de salvar" });
+  const duplicate = review.getByLabel(/Este vinho já existe/);
+  if (await duplicate.count()) await duplicate.check();
+  await review.getByRole("button", { name: "Confirmar e adicionar" }).click();
   await page.getByText(`${quantity} ${quantity === 1 ? "garrafa adicionada" : "garrafas adicionadas"} à adega`).waitFor();
 }
 

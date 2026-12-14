@@ -26,7 +26,7 @@ import {
   searchWineCatalog,
   type WineCatalogCandidate,
 } from "@/lib/wineapi-catalog";
-import { blankWine, draftFromIdentificationCandidate, findDuplicateWine, mergeDraftWithExisting, type WineDraft } from "@/lib/wine";
+import { blankWine, draftFromIdentificationCandidate, findDuplicateWine, isValidVintage, mergeDraftWithExisting, type WineDraft } from "@/lib/wine";
 
 /** Cadastro de garrafas: busca (EAN ou WineAPI) → revisão da ficha → posições → confirmação. */
 export function AddBottleFlow({
@@ -62,22 +62,34 @@ export function AddBottleFlow({
   const [selectedKeys, setSelectedKeys] = useState<string[]>(initialPositionKey ? [initialPositionKey] : []);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [vintageUnknown, setVintageUnknown] = useState(false);
+  const [vintageConfirmed, setVintageConfirmed] = useState(false);
+  const [confirmedDuplicateId, setConfirmedDuplicateId] = useState("");
   const [barcodeAssociation, setBarcodeAssociation] = useState<BarcodeAssociation | null>(null);
   const [confirmBarcodeAssociation, setConfirmBarcodeAssociation] = useState(false);
   const shelf = shelves.find((item) => item.id === shelfId) ?? shelves[0];
   const reserved = useMemo(() => occupiedPositionKeys(bottles), [bottles]);
   const duplicateMatch = findDuplicateWine(wines, draft);
-  const effectiveWine = mergeDraftWithExisting(draft, duplicateMatch);
+  // A RPC e o modo local reaproveitam a ficha existente sem alterar seus campos.
+  // Portanto, as posições precisam ser calculadas com essa ficha, não com os
+  // campos novos que serão descartados em caso de duplicata.
+  const effectiveWine = duplicateMatch ?? mergeDraftWithExisting(draft);
   const positions = shelf ? shelfPositions(shelf) : [];
   const eligiblePositions = shelf ? findEligiblePositions(shelf, effectiveWine, reserved) : [];
   const eligibleSet = new Set(eligiblePositions.map((position) => position.key));
   const visibleSelectedKeys = selectedKeys.filter((key) => eligibleSet.has(key)).slice(0, quantity);
 
   const duplicateWine = Boolean(duplicateMatch);
-  const canSave = Boolean(draft.name.trim() && draft.producer.trim() && visibleSelectedKeys.length === quantity);
+  const vintageReady = vintageUnknown ? !draft.vintage.trim() && !isRuleField(shelf, "vintage") : vintageConfirmed && isValidVintage(draft.vintage);
+  const canSave = Boolean(draft.name.trim() && draft.producer.trim() && vintageReady && visibleSelectedKeys.length === quantity);
 
   function updateDraft(field: keyof WineDraft, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
+    if (field === "vintage") {
+      setVintageUnknown(false);
+      setVintageConfirmed(Boolean(value.trim()));
+    }
     const ruleField = shelf?.rule?.criterion === "custom" ? "customValue" : shelf?.rule?.criterion;
     if (field === ruleField) setSelectedKeys([]);
     setError("");
@@ -116,6 +128,8 @@ export function AddBottleFlow({
       const detail = await fetchWineCatalogDetail(accessToken, candidate.id);
       const catalogDraft = draftFromCatalog(detail, candidate);
       setDraft(catalogDraft);
+      setVintageUnknown(false);
+      setVintageConfirmed(false);
       setCatalogMessage(catalogDraft.grape
         ? "Ficha preenchida. Revise os campos antes de adicionar as garrafas."
         : "A WineAPI não informou a uva para este vinho. Revise os campos e preencha a uva manualmente, se souber.");
@@ -140,6 +154,10 @@ export function AddBottleFlow({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!shelf) return;
+    if (!vintageReady) {
+      setError("Informe uma safra válida e confirmada ou marque que não sabe / não há safra.");
+      return;
+    }
     if (visibleSelectedKeys.length !== quantity) {
       setError(`Escolha ${quantity} ${quantity === 1 ? "posição livre" : "posições livres"} para continuar.`);
       return;
@@ -149,6 +167,16 @@ export function AddBottleFlow({
       return;
     }
     const selectedPositions = positions.filter((position) => visibleSelectedKeys.includes(position.key));
+    if (!reviewing) {
+      setConfirmedDuplicateId("");
+      setReviewing(true);
+      setError("");
+      return;
+    }
+    if (duplicateMatch && confirmedDuplicateId !== duplicateMatch.id) {
+      setError("Confirme se é o mesmo vinho antes de adicionar as garrafas.");
+      return;
+    }
     setSaving(true);
     try {
       await onSave(draft, shelf, selectedPositions, confirmBarcodeAssociation ? barcodeAssociation : null);
@@ -157,6 +185,30 @@ export function AddBottleFlow({
     } finally {
       setSaving(false);
     }
+  }
+
+  if (reviewing && shelf) {
+    // Ao reaproveitar uma ficha, o banco preserva os dados existentes.
+    const reviewedWine = duplicateMatch ?? draft;
+    const reviewFields: Array<[string, string]> = [
+      ["Nome", reviewedWine.name], ["Produtor", reviewedWine.producer],
+      ["Safra", reviewedWine.vintage || "Sem safra / não sei"], ["País", reviewedWine.country],
+      ["Região", reviewedWine.region], ["Uva(s)", reviewedWine.grape],
+      ...(shelf.rule?.criterion === "custom" ? [["Categoria", reviewedWine.customValue ?? ""] as [string, string]] : []),
+      ...(barcodeAssociation && confirmBarcodeAssociation ? [["Código de barras", barcodeAssociation.ean13] as [string, string]] : []),
+    ];
+    return <div className="modal-backdrop" role="presentation">
+      <section className="modal-card add-bottle-modal" role="dialog" aria-modal="true" aria-labelledby="review-bottle-title">
+        <div className="modal-heading"><div><span className="modal-kicker">CONFIRMAÇÃO</span><h2 id="review-bottle-title">Revise antes de salvar</h2><p>Confira a ficha e a localização das garrafas.</p></div></div>
+        <form onSubmit={submit}>
+          <dl className="bottle-review-fields">{reviewFields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value?.trim() || <em>Não informado</em>}</dd></div>)}</dl>
+          <div className="bottle-review-positions"><strong>{quantity} {quantity === 1 ? "garrafa" : "garrafas"} · {shelf.name}</strong><ul>{positions.filter((position) => visibleSelectedKeys.includes(position.key)).map((position) => <li key={position.key}>Linha {position.row} · Coluna {position.column}</li>)}</ul></div>
+          {duplicateMatch && <label className="duplicate-confirm"><input type="checkbox" checked={confirmedDuplicateId === duplicateMatch.id} onChange={(event) => { setConfirmedDuplicateId(event.target.checked ? duplicateMatch.id : ""); setError(""); }} /> Este vinho já existe. Confirmo que é o mesmo rótulo e desejo adicionar garrafas à ficha acima.</label>}
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <div className="modal-actions"><button type="button" className="text-button" onClick={() => { setReviewing(false); setError(""); }} disabled={saving}>Voltar e editar</button><button type="submit" className="primary-button" disabled={!canSave || saving || Boolean(duplicateMatch && confirmedDuplicateId !== duplicateMatch.id)}>{saving ? "Salvando…" : "Confirmar e adicionar"}</button></div>
+        </form>
+      </section>
+    </div>;
   }
 
   return (
@@ -173,6 +225,8 @@ export function AddBottleFlow({
             }}
             onSelect={(candidate: IdentificationCandidate) => {
               setDraft(draftFromIdentificationCandidate(candidate));
+              setVintageUnknown(false);
+              setVintageConfirmed(false);
               setSelectedCandidateId("");
               setSelectedKeys([]);
               setCatalogMessage("Ficha preenchida com um candidato. Revise e corrija cada campo; a safra continua sem confirmação automática.");
@@ -215,22 +269,26 @@ export function AddBottleFlow({
           <div className="form-grid">
             <label className="field full"><span>Nome do vinho <i>*</i></span><input autoFocus value={draft.name} onChange={(event) => updateDraft("name", event.target.value)} placeholder="Ex.: Malbec Reserva" required /></label>
             <label className="field full"><span>Produtor <i>*</i></span><input value={draft.producer} onChange={(event) => updateDraft("producer", event.target.value)} placeholder="Ex.: Bodega del Valle" required /></label>
-            <label className="field"><span>Safra{isRuleField(shelf, "vintage") && <i>*</i>}</span><input value={draft.vintage} onChange={(event) => updateDraft("vintage", event.target.value)} placeholder="Ex.: 2020" required={isRuleField(shelf, "vintage")} /></label>
+            <div className="vintage-field"><label className="field"><span>Safra <i>*</i></span><input value={draft.vintage} onChange={(event) => updateDraft("vintage", event.target.value)} placeholder="Ex.: 2020" inputMode="numeric" maxLength={4} disabled={vintageUnknown} aria-invalid={Boolean(draft.vintage && !isValidVintage(draft.vintage))} /></label>
+              <label className="vintage-choice"><input type="checkbox" checked={vintageUnknown} disabled={isRuleField(shelf, "vintage")} onChange={(event) => { setVintageUnknown(event.target.checked); setVintageConfirmed(false); if (event.target.checked) setDraft((current) => ({ ...current, vintage: "" })); }} /> Sem safra / não sei</label>
+              {draft.vintage && !isValidVintage(draft.vintage) && <small className="form-error">Informe um ano entre 1900 e {new Date().getFullYear()}.</small>}
+              {draft.vintage && isValidVintage(draft.vintage) && !vintageConfirmed && <label className="vintage-choice"><input type="checkbox" checked={vintageConfirmed} onChange={(event) => setVintageConfirmed(event.target.checked)} /> Confirmei a safra no rótulo</label>}
+            </div>
             <label className="field"><span>País{isRuleField(shelf, "country") && <i>*</i>}</span><input value={draft.country} onChange={(event) => updateDraft("country", event.target.value)} placeholder="Ex.: Argentina" required={isRuleField(shelf, "country")} /></label>
             <label className="field"><span>Região{isRuleField(shelf, "region") && <i>*</i>}</span><input value={draft.region} onChange={(event) => updateDraft("region", event.target.value)} placeholder="Ex.: Mendoza" required={isRuleField(shelf, "region")} /></label>
             <label className="field"><span>Uva(s){isRuleField(shelf, "grape") && <i>*</i>}</span><input value={draft.grape} onChange={(event) => updateDraft("grape", event.target.value)} placeholder="Ex.: Malbec" required={isRuleField(shelf, "grape")} /></label>
             {shelf?.organization === "structured" && shelf.rule?.criterion === "custom" && <label className="field full"><span>{criterionNames.custom} <i>*</i></span><input value={draft.customValue ?? ""} onChange={(event) => updateDraft("customValue", event.target.value)} placeholder="Informe o valor desta categoria" required={isRuleField(shelf, "customValue")} /></label>}
-            <label className="field"><span>Prateleira</span><select value={shelfId} onChange={(event) => { setShelfId(event.target.value); setSelectedKeys([]); }}>{shelves.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+            <label className="field"><span>Prateleira</span><select value={shelfId} onChange={(event) => { const nextShelf = shelves.find((item) => item.id === event.target.value); setShelfId(event.target.value); setSelectedKeys([]); if (isRuleField(nextShelf, "vintage")) setVintageUnknown(false); }}>{shelves.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label className="field"><span>Quantidade</span><input type="number" min={1} max={shelf ? shelf.rows * shelf.columns : 1} step={1} value={quantity} onChange={(event) => setQuantity(Math.max(1, Math.floor(Number(event.target.value) || 1)))} /></label>
           </div>
 
-          {duplicateWine && <div className="duplicate-note"><Check size={14} /> Este rótulo já existe na coleção; as novas unidades serão agrupadas na mesma ficha.</div>}
+          {duplicateWine && <div className="duplicate-note"><Check size={14} /> Este rótulo já existe na coleção. As novas unidades usarão os dados da ficha existente; confira-os na próxima etapa.</div>}
 
           {shelf?.organization === "structured" && shelf.rule && <div className="structured-hint"><Leaf size={14} /> Esta prateleira é organizada por {criterionLabel(shelf.rule.criterion)}. Preencha esse campo para mostrar as posições compatíveis.</div>}
 
           <div className="position-picker-heading"><div><strong>Escolha as posições</strong><span>{visibleSelectedKeys.length} de {quantity} selecionada(s)</span></div><small>{eligiblePositions.length} livre(s) compatível(is)</small></div>
           {quantity > eligiblePositions.length && <p className="picker-shortage">Há {eligiblePositions.length} {eligiblePositions.length === 1 ? "posição livre compatível" : "posições livres compatíveis"} nesta prateleira. Reduza a quantidade ou escolha outra prateleira.</p>}
-          <div className="position-picker-scroll"><div className="position-picker-grid" style={{ gridTemplateColumns: `repeat(${shelf?.columns ?? 1}, minmax(28px, 1fr))` }}>
+          <div className="position-picker-scroll"><div className="position-picker-grid" style={{ gridTemplateColumns: `repeat(${shelf?.columns ?? 1}, minmax(44px, 1fr))` }}>
             {positions.map((position) => {
               const occupied = reserved.has(position.key);
               const eligible = eligibleSet.has(position.key);
@@ -243,7 +301,7 @@ export function AddBottleFlow({
           </div></div>
           <div className="picker-legend"><span><i className="legend-pick empty" /> Disponível</span><span><i className="legend-pick chosen" /> Escolhida</span><span><i className="legend-pick unavailable" /> Indisponível</span></div>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="modal-actions"><button type="button" className="text-button" onClick={onClose} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={!canSave || saving}>{saving ? "Salvando…" : <><Plus size={16} /> Adicionar {quantity === 1 ? "garrafa" : `${quantity} garrafas`}</>}</button></div>
+          <div className="modal-actions"><button type="button" className="text-button" onClick={onClose} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={!canSave || saving}><Plus size={16} /> Revisar cadastro</button></div>
         </form>
       </section>
     </div>
