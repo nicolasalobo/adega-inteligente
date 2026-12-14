@@ -135,6 +135,8 @@ try {
   assert.equal(writerHasLock, true, "concurrent bottle write did not reach the lock barrier");
   const blockedEdit = psql(`${shelfEdit}SET LOCAL lock_timeout='500ms'; UPDATE public.shelves SET row_count=1 WHERE id='${concurrentShelf}'; COMMIT;`, { expectedFailure: true });
   assert.match(blockedEdit.stderr, /lock timeout/i, "shelf update must wait for in-flight bottle write");
+  const waitingEdit = psql(`${shelfEdit}UPDATE public.shelves SET row_count=1 WHERE id='${concurrentShelf}'; COMMIT;`, { expectedFailure: true });
+  assert.match(waitingEdit.stderr, /Shelf edit would leave/, "an edit that waits must see and reject the newly committed bottle");
   assert.equal(await writerDone, 0, `concurrent bottle write failed: ${writerErrors}`);
   assert.match(psql(`${shelfEdit}UPDATE public.shelves SET row_count=1 WHERE id='${concurrentShelf}'; COMMIT;`, { expectedFailure: true }).stderr, /Shelf edit would leave/);
   psql(`DELETE FROM public.bottles WHERE shelf_id='${concurrentShelf}'; DELETE FROM public.shelves WHERE id='${concurrentShelf}';`);
