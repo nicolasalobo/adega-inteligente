@@ -4,6 +4,7 @@ import { Barcode, Camera, Check, LoaderCircle, Search, Sparkles } from "lucide-r
 import { useState, type ChangeEvent } from "react";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { features } from "@/lib/features";
+import { manualBarcodeAssociation } from "@/lib/identification/barcode-association";
 import { normalizeEan13 } from "@/lib/identification/ean13";
 import type { IdentificationCandidate, IdentificationResponse } from "@/lib/identification/contracts";
 import type { NeonBrowserClient } from "@/lib/neon/client";
@@ -72,7 +73,7 @@ export function BarcodeIdentification({
     setMessage("");
     setResult(null);
     setSelectedCandidate("");
-    onAssociationChange(null);
+    onAssociationChange(manualBarcodeAssociation(input, canPersist));
     try {
       const token = await accessToken();
       const response = await fetch("/api/identification/barcode", {
@@ -139,7 +140,7 @@ export function BarcodeIdentification({
       <div className="identification-heading"><Barcode size={16} /><div><strong>{features.photoIdentification ? "Identificar pelo código ou rótulo" : "Identificar pelo código de barras"}</strong><small>Catálogos fornecem candidatos; a revisão é sempre sua.</small></div></div>
       {!canPersist && <p className="identification-note">Entre na sua conta Neon para consultar catálogos e associar um EAN. O cadastro manual continua disponível.</p>}
       <div className="ean-entry-row">
-        <label className="field"><span>EAN-13</span><input inputMode="numeric" autoComplete="off" maxLength={17} value={input} onChange={(event) => { setInput(event.target.value); setResult(null); setMessage(""); onAssociationChange(null); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void lookupBarcode(); } }} placeholder="Ex.: 7892500022445" aria-invalid={invalid} /></label>
+        <label className="field"><span>EAN-13</span><input inputMode="numeric" autoComplete="off" maxLength={17} value={input} disabled={loading} onChange={(event) => { const value = event.target.value; setInput(value); setResult(null); setSelectedCandidate(""); setMessage(""); onAssociationChange(manualBarcodeAssociation(value, canPersist)); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void lookupBarcode(); } }} placeholder="Ex.: 7892500022445" aria-invalid={invalid} /></label>
         <button type="button" className="secondary-button" onClick={() => void lookupBarcode()} disabled={!canPersist || loading || !normalized}>
           {loading ? <LoaderCircle size={15} className="spin" /> : <Search size={15} />} Consultar
         </button>
@@ -181,7 +182,7 @@ export function BarcodeIdentification({
           {loading ? <LoaderCircle size={14} className="spin" /> : <Sparkles size={14} />} Analisar fotografia
         </button>
       </details>}
-      {scannerOpen && <BarcodeScanner onCancel={() => setScannerOpen(false)} onDetected={(ean13) => { setInput(ean13); setScannerOpen(false); setMessage(canPersist ? "Código lido. Consulte as fontes para revisar o rótulo." : "Código lido. Entre na sua conta Neon para consultar fontes e associar o EAN."); }} />}
+      {scannerOpen && <BarcodeScanner onCancel={() => setScannerOpen(false)} onDetected={(ean13) => { setInput(ean13); setScannerOpen(false); setResult(null); setSelectedCandidate(""); onAssociationChange(manualBarcodeAssociation(ean13, canPersist)); setMessage(canPersist ? "Código lido. Consulte as fontes ou preencha a ficha e confirme o código." : "Código lido. Entre na sua conta Neon para consultar fontes e associar o EAN."); }} />}
     </section>
   );
 }
