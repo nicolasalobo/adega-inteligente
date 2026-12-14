@@ -175,7 +175,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .rack-body { display: flex; gap: 7px; }
 .rack-row-numbers { display: grid; flex: 0 0 16px; grid-template-rows: repeat(var(--rack-rows, 5), minmax(25px, 1fr)); gap: 5px; padding-bottom: 21px; color: #b1aaa1; font-size: 8px; text-align: center; }
 .rack-row-numbers span { display: grid; place-items: center; }
+.has-column-rules .rack-row-numbers { padding-top:40px; }
 .rack-content { min-width: 0; flex: 1; }
+.rack-scroll-hint { display:none; }
+.rack-column-rules { display:grid; height:40px; align-items:center; gap:5px; color:#53634c; font-size:9px; text-align:center; }
+.rack-column-rules span { overflow:hidden; overflow-wrap:anywhere; line-height:1.2; max-height:34px; }
 .shelf-grid { display: grid; gap: 5px; }
 .shelf-cell { position: relative; display: flex; min-width: 0; aspect-ratio: 1.07 / 1; flex-direction: column; align-items: center; justify-content: center; gap: 3px; overflow: hidden; padding: 3px 1px; border: 1px solid #ece8e0; border-radius: 6px; cursor: pointer; transition: border .15s, background .15s, transform .15s, opacity .15s; }
 .shelf-cell.empty { background: #fffefa; }
@@ -421,7 +425,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   .main-content { margin-left: 54px; }
   .brand { margin-bottom: 29px; }
   .brand-mark { width: 33px; height: 33px; }
-  .nav-item { width: 39px; height: 39px; }
+  .nav-item { width: 44px; height: 44px; }
   .topbar { padding: 0 13px; }
   .topbar-note { max-width: 158px; gap: 6px; overflow: hidden; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
   .topbar-right { gap: 9px; }
@@ -430,7 +434,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   .page-heading { align-items: flex-start; flex-direction: column; gap: 14px; margin-bottom: 18px; }
   .page-heading h1 { font-size: 31px; }
   .page-heading p { font-size: 10px; }
-  .page-heading .primary-button { min-height: 36px; }
+  .page-heading .primary-button { min-height: 44px; }
   .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 13px; }
   .stat-card { min-height: 71px; gap: 8px; padding: 9px; }
   .stat-icon { width: 29px; height: 29px; border-radius: 8px; }
@@ -445,7 +449,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   .section-title-wrap h2 { font-size: 15px; }
   .section-title-wrap p { font-size: 9px; }
   .toolbar-actions { gap: 6px; }
-  .search-box { width: auto; min-width: 0; height: 33px; }
+  .search-box { width: auto; min-width: 0; height: 44px; }
+  .search-box input { font-size:16px; }
   .secondary-button { width: 36px; height: 33px; min-height: 33px; overflow: hidden; padding: 0; font-size: 0; }
   .secondary-button svg { flex: 0 0 auto; }
   .map-main { padding: 0 10px 12px; }
@@ -457,8 +462,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   .rack-heading { font-size: 7px; }
   .rack-body { gap: 4px; }
   .rack-row-numbers { flex-basis: 13px; gap: 3px; font-size: 7px; }
-  .shelf-grid, .rack-column-numbers { gap: 3px; }
-  .shelf-cell { min-width: 0; border-radius: 4px; }
+  .rack-content { --rack-cell-min:44px; overflow-x:auto; overscroll-behavior-x:contain; }
+  .rack-content .shelf-grid, .rack-content .rack-column-numbers, .rack-content .rack-column-rules { width:max(100%, var(--rack-content-width)); }
+  .shelf-grid, .rack-column-numbers, .rack-column-rules { gap: 3px; }
+  .shelf-cell { min-width:44px; min-height:44px; aspect-ratio:1; border-radius:4px; }
+  .rack-scroll-hint { display:block; margin:8px 0 0; color:#756e66; font-size:11px; line-height:1.4; }
   .cell-bottle svg { width: 12px; height: 12px; }
   .cell-index { font-size: 6px; }
   .rack-column-numbers { font-size: 6px; }
@@ -489,7 +497,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   .catalog-results-heading { align-items: flex-start; flex-direction: column; gap: 3px; }
   .catalog-review-label { align-items: flex-start; flex-direction: column; gap: 3px; }
   .form-grid { gap: 10px 8px; }
-  .field input, .field select { height: 34px; padding: 0 8px; font-size: 9px; }
+  .field input, .field select, .auth-form .field input { height:44px; padding:0 8px; font-size:16px; }
+  .field { font-size:12px; }
+  .detail-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .detail-actions .secondary-button { width:auto; height:auto; min-height:44px; padding:0 10px; font-size:12px; }
+  .detail-actions .text-button, .outline-add-button { min-height:44px; font-size:12px; }
   .position-picker-heading { margin-top: 15px; }
   .picker-cell { width: 31px; height: 27px; }
   .modal-actions { position: sticky; bottom: -17px; margin: 15px -15px -17px; padding: 11px 15px 13px; background: #fffefa; }
@@ -579,6 +591,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   .ean-entry-row .field { grid-column:1 / -1; }
   .scanner-open-button { justify-self:start; }
   .identification-panel { padding:10px; }
+  .add-bottle-modal .secondary-button { width:auto; height:auto; min-height:44px; padding:0 10px; font-size:12px; }
 }
 
 /* Encontrar vinho: filtros rápidos e localização de cada garrafa (docs/MVP.md 3.3.2) */
