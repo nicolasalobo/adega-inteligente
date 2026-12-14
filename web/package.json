@@ -24,6 +24,7 @@
     "test:identification:neon": "node scripts/test-identification-neon.mjs",
     "test:ui-identification-local": "node scripts/test-ui-identification-local.mjs",
     "test:ui-find-local": "node scripts/test-ui-find-local.mjs",
+    "test:pwa-local": "node scripts/test-pwa-local.mjs",
     "test:migrations:local": "node scripts/test-migrations-local.mjs"
   },
   "dependencies": {

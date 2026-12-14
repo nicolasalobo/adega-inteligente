@@ -10,6 +10,12 @@ npm run dev
 
 O `.env.example` aponta para o branch Neon persistente `fase4-dev-persistente-20261124` (`br-falling-base-beux9a0a`), separado da produção e independente do branch descartável. Neon Auth já permite `localhost`; use contas sintéticas e conteúdo fictício. Sem `NEXT_PUBLIC_NEON_DATABASE_URL`, a aplicação abre uma demonstração salva apenas neste navegador.
 
+## Instalação no celular
+
+Com o aplicativo publicado em HTTPS, no iPhone abra o endereço no Safari e use **Compartilhar → Adicionar à Tela de Início**. No Android, abra no Chrome e use o menu **Instalar aplicativo** ou **Adicionar à tela inicial**, conforme o aparelho. A instalação e a câmera precisam ser verificadas nos aparelhos reais antes da demonstração.
+
+`npm run test:pwa-local` verifica o manifesto, os ícones, o layout em viewport móvel e os erros de instalação informados pelo Chromium. O teste usa Chrome instalado ou o navegador do Playwright; se necessário, defina `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. O contexto de teste é anônimo e não substitui uma instalação real em iPhone ou Android. A aplicação precisa de conexão para consultar e sincronizar a conta.
+
 ## Busca de vinhos na WineAPI
 
 Para ativar a busca no cadastro, gere uma chave em **API Keys** no dashboard da WineAPI e coloque-a em `WINEAPI_API_KEY` no arquivo local `.env.local`. Não use o prefixo `NEXT_PUBLIC_` nessa variável: a chave é lida somente pelas rotas do servidor. Depois, reinicie `npm run dev`. O arquivo `.env.local` já é ignorado pelo Git.
