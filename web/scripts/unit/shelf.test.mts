@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { eligiblePositions, findOutOfBoundsBottle, isMissingRuleValue, isRuleField, occupiedPositionKeys, parseRuleValues, requiredRuleValueCount, ruleValueAt, shelfPositions, wineFitsPosition } from "../../src/lib/shelf";
+import { eligiblePositions, findOutOfBoundsBottle, findShelfEditConflicts, isMissingRuleValue, isRuleField, occupiedPositionKeys, parseRuleValues, requiredRuleValueCount, ruleValueAt, shelfPositions, wineFitsPosition } from "../../src/lib/shelf";
 import { bottle, countryColumnsShelf, freeShelf, wine } from "./fixtures";
 
 test("posições percorrem a prateleira linha por linha, começando em 1", () => {
@@ -58,6 +58,16 @@ test("encolher a prateleira encontra a garrafa que ficaria fora do grid", () => 
   assert.equal(findOutOfBoundsBottle(bottles, "s1", 2, 3), undefined);
   assert.equal(findOutOfBoundsBottle(bottles, "s1", 1, 3)?.id, "a");
   assert.equal(findOutOfBoundsBottle(bottles, "s1", 2, 2)?.id, "a");
+});
+
+test("editar prateleira identifica garrafas fora do tamanho ou incompatíveis com a nova regra", () => {
+  const bottles = [bottle({ id: "a", shelfId: "s2", column: 1 }), bottle({ id: "b", shelfId: "s2", row: 2, column: 3 }), bottle({ id: "outra", shelfId: "s1" })];
+  const wines = [wine({ country: "Brasil" })];
+  const conflicts = findShelfEditConflicts(bottles, wines, { ...countryColumnsShelf, columns: 2, rule: { criterion: "country", axis: "column", values: ["Chile", "Brasil"] } });
+  assert.deepEqual(conflicts.map(({ bottle, reason }) => [bottle.id, reason]), [["a", "incompatible"], ["b", "outside"]]);
+  assert.deepEqual(findShelfEditConflicts([bottles[0]], wines, countryColumnsShelf), []);
+  assert.equal(findShelfEditConflicts([bottles[0]], [], countryColumnsShelf)[0]?.reason, "incompatible");
+  assert.deepEqual(findShelfEditConflicts([bottles[0]], wines, { ...countryColumnsShelf, organization: "free", rule: undefined }), []);
 });
 
 test("valores da regra: separados por vírgula, sem vazios, um por linha ou coluna", () => {

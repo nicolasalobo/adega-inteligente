@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -111,6 +111,33 @@ try {
   assert.ok(wineOne && wineTwo, "authenticated atomic registration did not return wine IDs");
   assert.equal(wineOneRetry, wineOne, "same vintage registration should reuse its wine association");
   assert.notEqual(wineOneOtherVintage, wineOne, "separate vintages must remain separate wines");
+
+  // Shelf edits must protect active bottles even when called directly via SQL.
+  const shelfEdit = `BEGIN; SET LOCAL request.jwt.claim.sub='${accountOne}'; SET LOCAL ROLE authenticated; `;
+  assert.match(psql(`${shelfEdit}UPDATE public.shelves SET row_count=1 WHERE id='${shelfOne}'; COMMIT;`, { expectedFailure: true }).stderr, /Shelf edit would leave/);
+  assert.match(psql(`${shelfEdit}UPDATE public.shelves SET organization='structured', rule_criterion='country', rule_axis='column', rule_values=ARRAY['Chile','Brasil'] WHERE id='${shelfOne}'; COMMIT;`, { expectedFailure: true }).stderr, /Shelf edit would leave/);
+  psql(`${shelfEdit}UPDATE public.shelves SET organization='structured', rule_criterion='country', rule_axis='column', rule_values=ARRAY['Chile','Chile'] WHERE id='${shelfOne}'; COMMIT;`);
+  psql(`${shelfEdit}UPDATE public.shelves SET organization='free', rule_criterion=NULL, rule_axis=NULL, rule_values=NULL WHERE id='${shelfOne}'; COMMIT;`);
+
+  // A bottle arriving during a shelf edit must not escape validation.
+  const concurrentShelf = psql(`INSERT INTO public.shelves(cellar_id,name,row_count,column_count) VALUES ('${cellarOne}','Concurrent shelf',2,1) RETURNING id;`).stdout.trim();
+  const writer = spawn("docker", ["exec", "-i", "-e", "PGAPPNAME=adega_shelf_writer", container,
+    "psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"], { stdio: ["pipe", "ignore", "pipe"], windowsHide: true });
+  let writerErrors = "";
+  writer.stderr.on("data", (chunk) => { writerErrors += chunk.toString(); });
+  const writerDone = new Promise((resolve, reject) => { writer.once("error", reject); writer.once("exit", resolve); });
+  writer.stdin.end(`${shelfEdit}INSERT INTO public.bottles(cellar_id,wine_id,shelf_id,row_number,column_number) VALUES ('${cellarOne}','${wineOne}','${concurrentShelf}',2,1); SELECT pg_sleep(5); COMMIT;`);
+  let writerHasLock = false;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    if (psql("SELECT count(*) FROM pg_stat_activity WHERE application_name='adega_shelf_writer' AND wait_event='PgSleep';").stdout.trim() === "1") { writerHasLock = true; break; }
+    await delay(100);
+  }
+  assert.equal(writerHasLock, true, "concurrent bottle write did not reach the lock barrier");
+  const blockedEdit = psql(`${shelfEdit}SET LOCAL lock_timeout='500ms'; UPDATE public.shelves SET row_count=1 WHERE id='${concurrentShelf}'; COMMIT;`, { expectedFailure: true });
+  assert.match(blockedEdit.stderr, /lock timeout/i, "shelf update must wait for in-flight bottle write");
+  assert.equal(await writerDone, 0, `concurrent bottle write failed: ${writerErrors}`);
+  assert.match(psql(`${shelfEdit}UPDATE public.shelves SET row_count=1 WHERE id='${concurrentShelf}'; COMMIT;`, { expectedFailure: true }).stderr, /Shelf edit would leave/);
+  psql(`DELETE FROM public.bottles WHERE shelf_id='${concurrentShelf}'; DELETE FROM public.shelves WHERE id='${concurrentShelf}';`);
 
   const initialPositions = psql(`
     SELECT id, row_number, column_number FROM public.bottles

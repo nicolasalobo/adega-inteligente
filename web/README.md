@@ -57,6 +57,8 @@ A estrutura 0001–0009 já está aplicada no branch de desenvolvimento. Não re
 npm run db:migrate
 ```
 
+A migration aditiva `0011_guard_shelf_edits.sql` reforça no banco a proteção de garrafas durante a edição da prateleira. Ela ainda precisa ser aplicada e verificada no ambiente de desenvolvimento; não foi aplicada em produção. A numeração 0010 continua reservada para a janela de consumo prevista no MVP.
+
 Mantenha `DATABASE_URL` local e privada. O app normal só precisa de `NEXT_PUBLIC_NEON_DATABASE_URL`.
 
 ## Dados de demonstração

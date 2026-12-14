@@ -14,7 +14,7 @@ export function ShelfEditor({ onClose, onSave, shelf }: { onClose: () => void; o
   const [columns, setColumns] = useState(shelf?.columns ?? 8);
   const [organization, setOrganization] = useState<Shelf["organization"]>(shelf?.organization ?? "free");
   const [criterion, setCriterion] = useState<WineCriterion>(shelf?.rule?.criterion ?? "country");
-  const [axis, setAxis] = useState<ShelfAxis>(shelf?.rule?.axis ?? "row");
+  const [axis, setAxis] = useState<ShelfAxis>(shelf?.rule?.axis ?? "column");
   const [valueInput, setValueInput] = useState(shelf?.rule?.values.join(", ") ?? "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -61,7 +61,7 @@ export function ShelfEditor({ onClose, onSave, shelf }: { onClose: () => void; o
             <div className="form-grid">
               <label className="field"><span>Critério</span><select value={criterion} onChange={(event) => setCriterion(event.target.value as WineCriterion)}>{Object.entries(criterionNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
               <label className="field"><span>Organizar por</span><select value={axis} onChange={(event) => { setAxis(event.target.value as ShelfAxis); setError(""); }}><option value="row">Linhas</option><option value="column">Colunas</option></select></label>
-              <label className="field full"><span>Valores na ordem da prateleira <i>*</i></span><input value={valueInput} onChange={(event) => { setValueInput(event.target.value); setError(""); }} placeholder={axis === "row" ? "Brasil, França, Itália, Chile, Portugal" : "Brasil, França, Itália, Chile, Portugal, Espanha, Argentina, EUA"} required /><small className="field-help">Separe por vírgula. Para {rows} linhas, informe {rows} valores.</small></label>
+              <label className="field full"><span>Valores na ordem da prateleira <i>*</i></span><input value={valueInput} onChange={(event) => { setValueInput(event.target.value); setError(""); }} placeholder={axis === "row" ? "Brasil, França, Itália, Chile, Portugal" : "Brasil, França, Itália, Chile, Portugal, Espanha, Argentina, EUA"} required /><small className="field-help">Separe por vírgula. Para {requiredValues} {axis === "row" ? "linhas" : "colunas"}, informe {requiredValues} valores.</small></label>
             </div>
             <div className="rule-preview"><span>PRÉVIA</span>{Array.from({ length: requiredValues }, (_, index) => <i key={index} style={{ background: `hsl(${13 + index * 24} 24% ${83 - (index % 3) * 4}%)` }}>{ruleValues[index] || `${axis === "row" ? "Linha" : "Coluna"} ${index + 1}`}</i>)}</div>
           </div>}
