@@ -1,9 +1,13 @@
+import { features } from "@/lib/features";
 import { analyzeLabelPhoto, getIdentificationCapabilities, canSeeOwnCellar, consumeIdentificationQuota } from "@/lib/identification/providers";
 import { isAllowedPhotoDataUrl } from "@/lib/identification/image-validation";
 import { checkIdentificationQuota, quotaDeniedMessage } from "@/lib/identification/quota";
 import { getAuthenticatedNeonRequest } from "@/lib/neon/server-auth";
 
 export async function POST(request: Request) {
+  // Fora do MVP: escondida atrás da flag NEXT_PUBLIC_FEATURE_PHOTO_IDENTIFICATION (desligada por padrão).
+  if (!features.photoIdentification) return Response.json({ error: "Não encontrado." }, { status: 404 });
+
   const authenticated = await getAuthenticatedNeonRequest(request);
   if (!authenticated) return Response.json({ error: "Entre na sua conta para analisar um rótulo." }, { status: 401 });
 
