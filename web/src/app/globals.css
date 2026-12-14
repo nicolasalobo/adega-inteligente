@@ -178,6 +178,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .has-column-rules .rack-row-numbers { padding-top:40px; }
 .rack-content { min-width: 0; flex: 1; }
 .rack-scroll-hint { display:none; }
+.rule-range { margin:12px 0; padding:12px; border:1px solid #e5ebdf; border-radius:8px; background:#f6f8f4; }
+.rule-range summary { min-height:44px; display:flex; align-items:center; color:#53634c; font-size:12px; font-weight:650; cursor:pointer; }
+.rule-range small { display:block; margin-top:6px; color:#786d61; font-size:11px; }
+.range-apply { min-height:44px; margin-top:10px; padding:0 12px; border:1px solid #c6d5c0; border-radius:7px; background:#fffefa; color:#53634c; font-size:12px; font-weight:650; cursor:pointer; }
+.range-apply:disabled { opacity:.5; cursor:not-allowed; }
 .rack-column-rules { display:grid; height:40px; align-items:center; gap:5px; color:#53634c; font-size:9px; text-align:center; }
 .rack-column-rules span { overflow:hidden; overflow-wrap:anywhere; line-height:1.2; max-height:34px; }
 .shelf-grid { display: grid; gap: 5px; }
