@@ -85,7 +85,7 @@ async function createCellar(user, name) {
   assert.ok(result.response.ok, `Data API recusou a criação da adega (${result.response.status}).`);
   const cellar = result.body?.[0];
   assert.ok(cellar?.id, "Data API não retornou o ID da adega.");
-  createdCellars.push(cellar.id);
+  createdCellars.push({ id: cellar.id, token: user.token });
   const shelfResult = await authRequest(user, "shelves", {
     method: "POST",
     body: JSON.stringify({ cellar_id: cellar.id, name: "Adega principal", row_count: 5, column_count: 5, organization: "free" }),
@@ -304,12 +304,18 @@ async function main() {
 
   console.log("Neon Auth/Data API real: duas contas autenticadas, RLS cruzada, associações EAN por duas safras, escrita direta bloqueada, RPC atômico/rollback e quota global 30/h com subtetos 5 fotos/5 resoluções por IA aprovados.");
   console.log("Interface real conectada ao Neon isolado: EAN digitado, resultado ambíguo revisado, garrafa salva e persistência após recarga aprovados.");
-  console.log(`Dados de validação mantidos somente na branch temporária ${branchId}; IDs de conta para limpeza manual se necessária: ${createdUsers.map((user) => user.id).join(", ")}.`);
+  console.log(`Contas sintéticas criadas na branch de teste ${branchId}; IDs para limpeza administrativa: ${createdUsers.map((user) => user.id).join(", ")}.`);
 } finally {
   if (browser) await browser.close().catch(() => {});
   if (server && server.exitCode === null) {
     server.kill("SIGTERM");
     await Promise.race([new Promise((resolve) => server.once("exit", resolve)), delay(3000)]);
+  }
+  for (const cellar of createdCellars) {
+    const cleanup = await request(`${restUrl}/cellars?id=eq.${cellar.id}`, {
+      method: "DELETE", headers: authHeaders(cellar.token),
+    }).catch(() => null);
+    if (!cleanup?.response.ok) console.error(`Não foi possível remover a adega sintética ${cellar.id} da branch de teste.`);
   }
 }
 }

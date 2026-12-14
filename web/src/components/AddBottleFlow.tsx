@@ -65,6 +65,7 @@ export function AddBottleFlow({
   const [reviewing, setReviewing] = useState(false);
   const [vintageUnknown, setVintageUnknown] = useState(false);
   const [vintageConfirmed, setVintageConfirmed] = useState(false);
+  const [vintageFromCatalog, setVintageFromCatalog] = useState(false);
   const [confirmedDuplicateId, setConfirmedDuplicateId] = useState("");
   const [barcodeAssociation, setBarcodeAssociation] = useState<BarcodeAssociation | null>(null);
   const [confirmBarcodeAssociation, setConfirmBarcodeAssociation] = useState(false);
@@ -93,6 +94,7 @@ export function AddBottleFlow({
     if (field === "vintage") {
       setVintageUnknown(false);
       setVintageConfirmed(Boolean(value.trim()));
+      setVintageFromCatalog(false);
     }
     const ruleField = shelf?.rule?.criterion === "custom" ? "customValue" : shelf?.rule?.criterion;
     if (field === ruleField) setSelectedKeys([]);
@@ -136,6 +138,7 @@ export function AddBottleFlow({
       setBarcodeAssociation((current) => current ? { ...current, sourceProvider: "user", sourceUrl: null } : null);
       setVintageUnknown(false);
       setVintageConfirmed(false);
+      setVintageFromCatalog(true);
       setCatalogMessage(catalogDraft.grape
         ? "Ficha preenchida. Revise os campos antes de adicionar as garrafas."
         : "A WineAPI não informou a uva para este vinho. Revise os campos e preencha a uva manualmente, se souber.");
@@ -233,6 +236,7 @@ export function AddBottleFlow({
               setDraft(draftFromIdentificationCandidate(candidate));
               setVintageUnknown(false);
               setVintageConfirmed(false);
+              setVintageFromCatalog(true);
               setSelectedCandidateId("");
               setSelectedKeys([]);
               setCatalogMessage("Ficha preenchida com um candidato. Revise e corrija cada campo; a safra continua sem confirmação automática.");
@@ -275,9 +279,9 @@ export function AddBottleFlow({
             <label className="field full"><span>Nome do vinho <i>*</i></span><input autoFocus value={draft.name} onChange={(event) => updateDraft("name", event.target.value)} placeholder="Ex.: Malbec Reserva" required /></label>
             <label className="field full"><span>Produtor <i>*</i></span><input value={draft.producer} onChange={(event) => updateDraft("producer", event.target.value)} placeholder="Ex.: Bodega del Valle" required /></label>
             <div className="vintage-field"><label className="field"><span>Safra <i>*</i></span><input value={draft.vintage} onChange={(event) => updateDraft("vintage", event.target.value)} placeholder="Ex.: 2020" inputMode="numeric" maxLength={4} disabled={vintageUnknown} aria-invalid={Boolean(draft.vintage && !isValidVintage(draft.vintage))} /></label>
-              <label className="vintage-choice"><input type="checkbox" checked={vintageUnknown} disabled={isRuleField(shelf, "vintage")} onChange={(event) => { setVintageUnknown(event.target.checked); setVintageConfirmed(false); setConfirmBarcodeAssociation(false); if (event.target.checked) setDraft((current) => ({ ...current, vintage: "" })); }} /> Sem safra / não sei</label>
+              <label className="vintage-choice"><input type="checkbox" checked={vintageUnknown} disabled={isRuleField(shelf, "vintage")} onChange={(event) => { setVintageUnknown(event.target.checked); setVintageConfirmed(false); setVintageFromCatalog(false); setConfirmBarcodeAssociation(false); if (event.target.checked) setDraft((current) => ({ ...current, vintage: "" })); }} /> Sem safra / não sei</label>
               {draft.vintage && !isValidVintage(draft.vintage) && <small className="form-error">Informe um ano entre 1900 e {new Date().getFullYear()}.</small>}
-              {draft.vintage && isValidVintage(draft.vintage) && !vintageConfirmed && <label className="vintage-choice"><input type="checkbox" checked={vintageConfirmed} onChange={(event) => setVintageConfirmed(event.target.checked)} /> Confirmei a safra no rótulo</label>}
+              {draft.vintage && isValidVintage(draft.vintage) && vintageFromCatalog && <label className="vintage-choice"><input type="checkbox" checked={vintageConfirmed} onChange={(event) => setVintageConfirmed(event.target.checked)} /> Confirmei a safra no rótulo</label>}
             </div>
             <label className="field"><span>País{isRuleField(shelf, "country") && <i>*</i>}</span><input value={draft.country} onChange={(event) => updateDraft("country", event.target.value)} placeholder="Ex.: Argentina" required={isRuleField(shelf, "country")} /></label>
             <label className="field"><span>Região{isRuleField(shelf, "region") && <i>*</i>}</span><input value={draft.region} onChange={(event) => updateDraft("region", event.target.value)} placeholder="Ex.: Mendoza" required={isRuleField(shelf, "region")} /></label>
