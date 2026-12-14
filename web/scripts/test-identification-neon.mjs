@@ -262,17 +262,37 @@ async function main() {
   await page.getByText("1 garrafa adicionada à adega").waitFor();
   await page.reload();
   await page.getByRole("button", { name: /Adega principal, linha 1, coluna 3, Panul Carménère Neon 2020/ }).waitFor();
+
+  // Código ausente dos catálogos pode ser vinculado à ficha manualmente.
+  await page.getByRole("button", { name: "Registrar vinho" }).click();
+  await page.getByLabel("EAN-13").fill("8436559528924");
+  await page.getByLabel("Nome do vinho").fill("Vinho manual de teste");
+  await page.getByRole("textbox", { name: /Produtor/ }).fill("Produtor sintético");
+  await page.getByRole("textbox", { name: /Safra/ }).fill("2022");
+  const manualAssociation = page.getByRole("checkbox", { name: /ao salvar, associar o EAN-13 8436559528924/ });
+  assert.equal(await manualAssociation.isChecked(), false, "associação exige confirmação explícita");
+  await manualAssociation.check();
+  await page.getByRole("button", { name: "Linha 1, coluna 4, disponível", exact: true }).click();
+  await page.getByRole("button", { name: "Revisar cadastro", exact: true }).click();
+  await page.getByText("8436559528924", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Confirmar e adicionar", exact: true }).click();
+  await page.getByText("1 garrafa adicionada à adega").waitFor();
+  await page.reload();
+  await page.getByRole("button", { name: "Registrar vinho" }).click();
+  await page.getByLabel("EAN-13").fill("8436559528924");
+  await page.getByRole("button", { name: "Consultar", exact: true }).click();
+  await page.getByText("Vinho manual de teste", { exact: true }).waitFor();
   await context.close();
   await browser.close();
   browser = undefined;
 
   const bottleRows = await authRequest(accountA, `bottles?select=id,status&cellar_id=eq.${cellarA.id}&status=eq.active`);
   assert.equal(bottleRows.response.status, 200);
-  assert.equal(bottleRows.body.length, 3, "A garrafa salva pela interface não persistiu no Neon após recarga.");
+  assert.equal(bottleRows.body.length, 4, "As garrafas salvas pela interface não persistiram no Neon após recarga.");
   const finalAssociations = await authRequest(accountA, "wine_barcodes?select=wine_id,ean13&ean13=eq.7892500022445");
   assert.equal(finalAssociations.body.length, 2);
 
-  for (let i = 3; i < 30; i += 1) assert.equal(await consumeQuota(accountA, "consume_barcode_identification_quota"), true, `Quota de código negada antes do limite, chamada ${i + 1}.`);
+  for (let i = 4; i < 30; i += 1) assert.equal(await consumeQuota(accountA, "consume_barcode_identification_quota"), true, `Quota de código negada antes do limite, chamada ${i + 1}.`);
   assert.equal(await consumeQuota(accountA, "consume_barcode_identification_quota"), false, "A quota permitiu a 31ª identificação na janela.");
   assert.equal(await consumeQuota(accountA, "consume_photo_identification_quota"), false, "A conta excedeu o limite global de 30 chamadas por hora.");
   for (let i = 0; i < 5; i += 1) assert.equal(await consumeQuota(accountB, "consume_photo_identification_quota"), true, `Quota de foto negada antes do limite, chamada ${i + 1}.`);
