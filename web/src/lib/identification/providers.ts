@@ -7,6 +7,7 @@ import type {
 } from "@/lib/identification/contracts";
 import type { ExistingWineAssociation, IdentificationProviders } from "@/lib/identification/service";
 import type { AuthenticatedNeonRequest } from "@/lib/neon/server-auth";
+import { wineApiCandidateMatchesQuery } from "@/lib/wineapi-relevance";
 
 function serverFeatureEnabled(name: string) {
   return process.env[name]?.toLowerCase() === "true";
@@ -86,7 +87,9 @@ export const wineApiSearch = async (query: string): Promise<WineApiWineCandidate
   });
   if (!response.ok) throw new Error(`WineAPI respondeu ${response.status}.`);
   const data = await response.json() as { results?: WineApiWineCandidate[] };
-  return (data.results ?? []).slice(0, 5);
+  return (Array.isArray(data.results) ? data.results : [])
+    .filter((wine) => wine && typeof wine.name === "string" && wineApiCandidateMatchesQuery(wine, query))
+    .slice(0, 5);
 };
 
 export const braveWebSearch = async (ean13: string, productName: string): Promise<WebSearchResult[]> => {
