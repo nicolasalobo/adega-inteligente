@@ -23,6 +23,7 @@ export interface CellarRepository {
   addBottles(draft: WineDraft, shelf: Shelf, positions: PositionDraft[], barcode?: BarcodeAssociation | null): Promise<CellarUpdate>;
   addShelf(shelf: ShelfInput): Promise<{ update: CellarUpdate; shelf: Shelf }>;
   updateShelf(shelfId: string, shelf: ShelfInput): Promise<CellarUpdate>;
+  updateWine(wineId: string, draft: WineDraft): Promise<CellarUpdate>;
   moveBottle(bottle: Bottle, target: MoveTarget, occupant?: Bottle): Promise<CellarUpdate>;
   removeBottle(bottle: Bottle, reason: string): Promise<CellarUpdate>;
   saveReview(bottle: Bottle, rating: number, comment: string): Promise<CellarUpdate>;

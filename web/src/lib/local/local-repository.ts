@@ -1,5 +1,6 @@
 import { STORAGE_KEY, type CellarState } from "@/lib/cellar";
 import type { CellarRepository } from "@/lib/cellar-repository";
+import { cleanWineDraft } from "@/lib/wine";
 import {
   addBottlesLocally,
   addShelfLocally,
@@ -23,6 +24,10 @@ export function createLocalRepository(context = defaultLocalContext): CellarRepo
     async updateShelf(shelfId, input) {
       const shelf = { ...input, id: shelfId };
       return (current) => replaceShelfLocally(current, shelf);
+    },
+    async updateWine(wineId, draft) {
+      const cleaned = cleanWineDraft(draft);
+      return (current) => ({ ...current, wines: current.wines.map((wine) => wine.id === wineId ? { id: wineId, ...cleaned } : wine) });
     },
     async moveBottle(bottle, target, occupant) {
       return (current) => moveBottleLocally(current, bottle, target, occupant, context);

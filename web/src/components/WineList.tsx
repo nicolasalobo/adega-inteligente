@@ -40,6 +40,7 @@ export function WineList({
   averageLabel,
   onOpenLocation,
   onAddWine,
+  onEditWine,
 }: {
   cellar: CellarState;
   wines: WineRecord[];
@@ -52,6 +53,7 @@ export function WineList({
   averageLabel: (wineId: string) => string;
   onOpenLocation: (location: BottleLocation) => void;
   onAddWine: () => void;
+  onEditWine: (wine: WineRecord) => void;
 }) {
   return (
     <div className="wine-list-view">
@@ -63,7 +65,7 @@ export function WineList({
       {wines.length ? wines.map((wine) => {
         const locations = bottleLocations(cellar, wine.id);
         return <article key={wine.id} className="wine-list-row">
-          <span className="wine-name-cell"><span className="wine-list-icon"><Wine size={17} /></span><span><strong>{wine.name}</strong><small>{wine.producer}</small></span></span>
+          <span className="wine-name-cell"><span className="wine-list-icon"><Wine size={17} /></span><span><strong>{wine.name}</strong><small>{wine.producer}</small><button type="button" className="wine-edit-button" onClick={() => onEditWine(wine)} aria-label={`Editar ficha de ${wine.name}`}>Editar ficha</button></span></span>
           <span className="wine-origin-cell">{wine.region || wine.country || "—"}</span>
           <span className="wine-vintage-cell">{wine.vintage || "Sem safra"}</span>
           <span className="wine-count-cell">{locations.length} <small>garrafas · {averageLabel(wine.id)}</small></span>

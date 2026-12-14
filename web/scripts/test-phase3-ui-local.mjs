@@ -60,6 +60,12 @@ try {
   await shelfEditor.getByRole("alert").filter({ hasText: /linha \d+, coluna \d+.*não corresponde à nova regra/ }).waitFor();
   await shelfEditor.getByRole("button", { name: "Cancelar" }).click();
   await page.getByRole("button", { name: "Adega principal, linha 1, coluna 1, Malbec de altitude de Serra Clara" }).click();
+  await page.getByRole("button", { name: "Editar ficha", exact: true }).click();
+  const wineEditor = page.getByRole("dialog", { name: "Editar vinho" });
+  await wineEditor.getByLabel("Região").fill("Região revisada");
+  await wineEditor.getByRole("button", { name: "Salvar ficha" }).click();
+  await page.getByText("Ficha atualizada; garrafas e histórico preservados.").waitFor();
+  await page.getByText("Região revisada", { exact: true }).waitFor();
   answers = ["Adega principal/3/3"];
   await page.getByRole("button", { name: "Mover", exact: true }).click();
   await page.getByRole("button", { name: "Adega principal, linha 3, coluna 3, Malbec de altitude de Serra Clara" }).waitFor();
@@ -85,6 +91,8 @@ try {
   assert.equal(await page.locator(".history-item").count(), 4, "one move, two swap records, and one removal must be retained");
 
   await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Meus vinhos" }).click();
+  await page.getByText("Região revisada", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Histórico", exact: true }).click();
   await page.getByText("Teste da avaliação").first().waitFor();
   await page.getByText("Motivo: consumida").waitFor();
