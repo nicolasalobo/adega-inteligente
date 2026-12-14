@@ -35,6 +35,14 @@ try {
 
   let ready = false;
   for (let attempt = 0; attempt < 120; attempt += 1) {
+    // A imagem oficial inicia um servidor temporário durante o initdb e depois
+    // o reinicia. pg_isready pode responder nesse servidor transitório; espere
+    // o fim da inicialização antes de testar o servidor definitivo.
+    const logs = docker(["logs", container], { allowFailure: true });
+    if (!`${logs.stdout}\n${logs.stderr}`.includes("PostgreSQL init process complete; ready for start up.")) {
+      await delay(250);
+      continue;
+    }
     const probe = docker(["exec", container, "pg_isready", "-U", "postgres", "-d", "postgres"], { allowFailure: true });
     if (probe.status === 0) {
       const queryProbe = docker(["exec", container, "psql", "-X", "-q", "-t", "-U", "postgres", "-d", "postgres", "-c", "SELECT 1"], { allowFailure: true });
