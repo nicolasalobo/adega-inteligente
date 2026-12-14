@@ -13,8 +13,9 @@ import { PositionPanel } from "@/components/PositionPanel";
 import { ReviewModal } from "@/components/ReviewModal";
 import { ShelfEditor } from "@/components/ShelfEditor";
 import { WineList } from "@/components/WineList";
+import { WineEditor } from "@/components/WineEditor";
 import { useCellar } from "@/hooks/useCellar";
-import { positionKey, type Bottle, type CellarState, type Shelf } from "@/lib/cellar";
+import { positionKey, type Bottle, type CellarState, type Shelf, type Wine } from "@/lib/cellar";
 import type { BarcodeAssociation, ShelfInput } from "@/lib/cellar-repository";
 import { filterOptions, findWines, type BottleLocation } from "@/lib/find";
 import { moveDestinationText, planMove } from "@/lib/move";
@@ -35,6 +36,7 @@ export default function Home() {
   const [editingShelf, setEditingShelf] = useState<Shelf | null>(null);
   const [toast, setToast] = useState("");
   const [reviewingBottle, setReviewingBottle] = useState<Bottle | null>(null);
+  const [editingWine, setEditingWine] = useState<Wine | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
 
   const showFirstShelf = useCallback((next: CellarState) => {
@@ -62,6 +64,7 @@ export default function Home() {
         setShowAddShelf(false);
         setEditingShelf(null);
         setReviewingBottle(null);
+        setEditingWine(null);
       }
     }
     window.addEventListener("keydown", handleShortcut);
@@ -146,6 +149,12 @@ export default function Home() {
     await store.saveReview(bottle, rating, comment);
     setToast("Avaliação salva para esta garrafa.");
     setReviewingBottle(null);
+  }
+
+  async function updateWine(wineId: string, draft: WineDraft) {
+    await store.updateWine(wineId, draft);
+    setEditingWine(null);
+    setToast("Ficha atualizada; garrafas e histórico preservados.");
   }
 
   function resetExample() {
@@ -273,6 +282,7 @@ export default function Home() {
                   isRemote={isRemote}
                   onClose={() => setSelectedPosition(null)}
                   onReview={setReviewingBottle}
+                  onEditWine={setEditingWine}
                   onMove={(bottle) => void moveBottle(bottle)}
                   onRemove={(bottle) => void removeBottle(bottle)}
                   onAddHere={openBottleModal}
@@ -293,6 +303,7 @@ export default function Home() {
                 averageLabel={averageLabel}
                 onOpenLocation={openLocation}
                 onAddWine={() => openBottleModal()}
+                onEditWine={setEditingWine}
               />
             )}
           </section>
@@ -304,6 +315,7 @@ export default function Home() {
       {showAddBottle && <AddBottleFlow shelves={cellar.shelves} wines={cellar.wines} bottles={cellar.bottles} neonClient={neonClient} canIdentify={isRemote} initialShelfId={activeShelf.id} initialPositionKey={preferredPositionKey} onClose={() => { setShowAddBottle(false); setPreferredPositionKey(null); }} onSave={addBottles} />}
       {showAddShelf && <ShelfEditor onClose={() => setShowAddShelf(false)} onSave={addShelf} />}
       {reviewingBottle && <ReviewModal bottleName={wineById.get(reviewingBottle.wineId)?.name ?? "Garrafa"} review={(cellar.reviews ?? []).find(item => item.bottleId === reviewingBottle.id)} onClose={() => setReviewingBottle(null)} onSave={(rating, comment) => saveReview(reviewingBottle, rating, comment)} />}
+      {editingWine && <WineEditor key={editingWine.id} wine={editingWine} onClose={() => setEditingWine(null)} onSave={(draft) => updateWine(editingWine.id, draft)} />}
       {editingShelf && <ShelfEditor key={editingShelf.id} shelf={editingShelf} onClose={() => setEditingShelf(null)} onSave={(shelf) => updateShelf(editingShelf.id, shelf)} />}
       {toast && <div className="toast-message" role="status"><span><Check size={15} /></span>{toast}</div>}
     </div>

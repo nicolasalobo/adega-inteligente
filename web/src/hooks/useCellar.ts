@@ -11,6 +11,7 @@ import { createNeonRepository } from "@/lib/neon/neon-repository";
 import { findShelfEditConflicts, type PositionDraft } from "@/lib/shelf";
 import { validateReview } from "@/lib/stats";
 import type { WineDraft } from "@/lib/wine";
+import { validateWineEdit } from "@/lib/wine-edit";
 
 export type DataMode = "checking" | "signed-out" | "local" | "remote" | "error";
 export type AuthUser = { id: string; email?: string | null };
@@ -132,6 +133,12 @@ export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
     applyUpdate(await requireRepository().updateShelf(shelfId, input));
   }
 
+  async function updateWine(wineId: string, draft: WineDraft) {
+    const error = validateWineEdit(cellar, wineId, draft);
+    if (error) throw new Error(error);
+    applyUpdate(await requireRepository().updateWine(wineId, draft));
+  }
+
   async function moveBottle(bottle: Bottle, target: MoveTarget, occupant?: Bottle) {
     applyUpdate(await requireRepository().moveBottle(bottle, target, occupant));
   }
@@ -187,6 +194,7 @@ export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
     addBottles,
     addShelf,
     updateShelf,
+    updateWine,
     moveBottle,
     removeBottle,
     saveReview,

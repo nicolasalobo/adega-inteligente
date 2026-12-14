@@ -120,6 +120,16 @@ try {
   assert.equal(wineOneRetry, wineOne, "same vintage registration should reuse its wine association");
   assert.notEqual(wineOneOtherVintage, wineOne, "separate vintages must remain separate wines");
 
+  const winePayload = (name, vintage, country) => `jsonb_build_object('name','${name}','producer','Test producer','vintage','${vintage}','country','${country}','region','Rapel','grapes',jsonb_build_array('Carmenere'))`;
+  const editWine = (cellarId, wineId, payload) => `SELECT public.update_wine_details('${cellarId}','${wineId}',${payload});`;
+  const ownerTxn = `BEGIN; SET LOCAL request.jwt.claim.sub='${accountOne}'; SET LOCAL ROLE authenticated; `;
+  psql(`${ownerTxn}${editWine(cellarOne, wineOne, winePayload("Panul corrigido", "2020", "Chile"))} COMMIT;`);
+  const preservedWine = psql(`SELECT w.name || '|' || (SELECT count(*) FROM public.bottles b WHERE b.wine_id=w.id) || '|' || (SELECT count(*) FROM public.wine_barcodes bc WHERE bc.wine_id=w.id) FROM public.wines w WHERE w.id='${wineOne}';`).stdout.trim();
+  assert.equal(preservedWine, "Panul corrigido|2|1", "editing must preserve the wine ID, bottles and barcode");
+  assert.match(psql(`${ownerTxn}${editWine(cellarOne, wineOne, winePayload("Panul local one", "2021", "Chile"))} COMMIT;`, { expectedFailure: true }).stderr, /unique|duplicate/i);
+  assert.match(psql(`${ownerTxn}${editWine(cellarOne, wineOne, winePayload("Panul corrigido", "ano", "Chile"))} COMMIT;`, { expectedFailure: true }).stderr, /Invalid wine vintage/);
+  assert.match(psql(`${ownerTxn}${editWine(cellarTwo, wineTwo, winePayload("Outro", "2020", "Chile"))} COMMIT;`, { expectedFailure: true }).stderr, /Cellar not found/);
+
   // Shelf edits must protect active bottles even when called directly via SQL.
   const shelfEdit = `BEGIN; SET LOCAL request.jwt.claim.sub='${accountOne}'; SET LOCAL ROLE authenticated; `;
   assert.match(psql(`${shelfEdit}UPDATE public.shelves SET row_count=1 WHERE id='${shelfOne}'; COMMIT;`, { expectedFailure: true }).stderr, /Shelf edit would leave/);
@@ -148,6 +158,25 @@ try {
   assert.equal(await writerDone, 0, `concurrent bottle write failed: ${writerErrors}`);
   assert.match(psql(`${shelfEdit}UPDATE public.shelves SET row_count=1 WHERE id='${concurrentShelf}'; COMMIT;`, { expectedFailure: true }).stderr, /Shelf edit would leave/);
   psql(`DELETE FROM public.bottles WHERE shelf_id='${concurrentShelf}'; DELETE FROM public.shelves WHERE id='${concurrentShelf}';`);
+
+  // A concurrent bottle added under a structured rule must be considered by a wine edit.
+  const wineRaceShelf = psql(`INSERT INTO public.shelves(cellar_id,name,row_count,column_count,organization,rule_criterion,rule_axis,rule_values) VALUES ('${cellarOne}','Wine edit race',1,1,'structured','country','column',ARRAY['Chile']) RETURNING id;`).stdout.trim();
+  const wineWriter = spawn("docker", ["exec", "-i", "-e", "PGAPPNAME=adega_wine_writer", container,
+    "psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"], { stdio: ["pipe", "ignore", "pipe"], windowsHide: true });
+  let wineWriterErrors = "";
+  wineWriter.stderr.on("data", (chunk) => { wineWriterErrors += chunk.toString(); });
+  const wineWriterDone = new Promise((resolve, reject) => { wineWriter.once("error", reject); wineWriter.once("exit", resolve); });
+  wineWriter.stdin.end(`${ownerTxn}INSERT INTO public.bottles(cellar_id,wine_id,shelf_id,row_number,column_number) VALUES ('${cellarOne}','${wineOne}','${wineRaceShelf}',1,1); SELECT pg_sleep(5); COMMIT;`);
+  let wineWriterHasLock = false;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    if (psql("SELECT count(*) FROM pg_stat_activity WHERE application_name='adega_wine_writer' AND wait_event='PgSleep';").stdout.trim() === "1") { wineWriterHasLock = true; break; }
+    await delay(100);
+  }
+  assert.equal(wineWriterHasLock, true, "concurrent wine fixture did not reach the lock barrier");
+  const waitingWineEdit = psql(`${ownerTxn}${editWine(cellarOne, wineOne, winePayload("Panul corrigido", "2020", "Brasil"))} COMMIT;`, { expectedFailure: true });
+  assert.match(waitingWineEdit.stderr, /Wine edit would violate a shelf rule/, "wine edit must reject the bottle committed while it waited");
+  assert.equal(await wineWriterDone, 0, `concurrent wine fixture failed: ${wineWriterErrors}`);
+  psql(`DELETE FROM public.bottles WHERE shelf_id='${wineRaceShelf}'; DELETE FROM public.shelves WHERE id='${wineRaceShelf}';`);
 
   const initialPositions = psql(`
     SELECT id, row_number, column_number FROM public.bottles
@@ -188,6 +217,9 @@ try {
     INSERT INTO public.bottles(cellar_id,wine_id,shelf_id,row_number,column_number)
     VALUES ('${cellarOne}','${structuredWine}','${structuredShelf}',1,1) RETURNING id;
   `).stdout.trim();
+  const structuredPayload = (country) => `jsonb_build_object('name','Structured test','producer','Producer','vintage','2020','country','${country}','grapes','[]'::jsonb)`;
+  assert.match(psql(`${authenticated}${editWine(cellarOne, structuredWine, structuredPayload("Chile"))} COMMIT;`, { expectedFailure: true }).stderr, /Wine edit would violate a shelf rule/);
+  assert.equal(psql(`SELECT country FROM public.wines WHERE id='${structuredWine}';`).stdout.trim(), "Uruguay", "rejected wine edit must not modify stored data");
   assert.match(psql(`${authenticated}${moveBottle(secondBottle, structuredShelf, 1, 1)} COMMIT;`, { expectedFailure: true }).stderr, /rule/);
   assert.match(psql(`${authenticated}SELECT public.swap_bottles('${cellarOne}','${secondBottle}','${structuredBottle}'); COMMIT;`, { expectedFailure: true }).stderr, /rule/);
   const afterRejectedSwap = psql(`

@@ -61,6 +61,17 @@ export function createNeonRepository(client: NeonBrowserClient, cellarId: string
       return (current) => ({ ...current, shelves: current.shelves.map((item) => item.id === shelfId ? shelf : item) });
     },
 
+    async updateWine(wineId, draft) {
+      const { error } = await client.rpc("update_wine_details", { p_cellar_id: cellarId, p_wine_id: wineId, p_wine: wineRpcPayload(draft) });
+      if (error) {
+        if (error.code === "23505") throw new Error("Já existe outra ficha com este nome, produtor e safra.");
+        if (error.code === "23514") throw new Error("Os dados não são válidos ou não correspondem à regra de uma prateleira. Atualize a adega e confira as garrafas.");
+        if (error.code === "PGRST202" || error.code === "42883") throw new Error("A edição ainda não está disponível neste ambiente. A atualização do banco está pendente.");
+        throw new Error(error.message || "Não foi possível editar a ficha.");
+      }
+      return reload();
+    },
+
     async moveBottle(bottle, target, occupant) {
       const { error } = occupant
         ? await client.rpc("swap_bottles", { p_cellar_id: cellarId, p_first: bottle.id, p_second: occupant.id })

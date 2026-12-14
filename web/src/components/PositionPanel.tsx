@@ -13,6 +13,7 @@ export function PositionPanel({
   isRemote,
   onClose,
   onReview,
+  onEditWine,
   onMove,
   onRemove,
   onAddHere,
@@ -25,6 +26,7 @@ export function PositionPanel({
   isRemote: boolean;
   onClose: () => void;
   onReview: (bottle: Bottle) => void;
+  onEditWine: (wine: WineRecord) => void;
   onMove: (bottle: Bottle) => void;
   onRemove: (bottle: Bottle) => void;
   onAddHere: (positionKey: string) => void;
@@ -47,6 +49,7 @@ export function PositionPanel({
           </div>
           <div className="position-status">Média do vinho: {averageLabel}</div>
           <div className="detail-actions">
+            <button className="secondary-button" onClick={() => onEditWine(wine)}>Editar ficha</button>
             <button className="secondary-button" onClick={() => onReview(bottle)}>Avaliar garrafa</button>
             <button className="secondary-button" onClick={() => onMove(bottle)}>Mover</button>
             <button className="text-button" onClick={() => onRemove(bottle)}>Retirar</button>

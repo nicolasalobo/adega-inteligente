@@ -53,6 +53,8 @@ try {
       const moveButton = page.getByRole("button", { name: "Mover", exact: true });
       const moveStyle = await moveButton.evaluate((element) => ({ fontSize: parseFloat(getComputedStyle(element).fontSize), height: element.getBoundingClientRect().height }));
       assert.ok(moveStyle.fontSize >= 12 && moveStyle.height >= 44, "ação Mover deve ter texto visível e alvo adequado no celular");
+      await page.getByRole("button", { name: "Editar ficha", exact: true }).click();
+      await page.getByRole("dialog", { name: "Editar vinho" }).getByRole("button", { name: "Cancelar" }).click();
       await page.getByRole("button", { name: "Nova prateleira", exact: true }).click();
       const editor = page.getByRole("dialog", { name: "Nova prateleira" });
       await editor.getByLabel("Nome da prateleira").fill("Mapa grande");
