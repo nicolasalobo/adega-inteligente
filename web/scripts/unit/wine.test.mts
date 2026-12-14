@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blankWine, cleanText, cleanWineDraft, draftFromIdentificationCandidate, findDuplicateWine, matchesSearch, mergeDraftWithExisting, sameWine, splitGrapes, wineRpcPayload } from "../../src/lib/wine";
+import { blankWine, cleanText, cleanWineDraft, draftFromIdentificationCandidate, findDuplicateWine, isValidVintage, matchesSearch, mergeDraftWithExisting, sameWine, splitGrapes, wineRpcPayload } from "../../src/lib/wine";
 import { wine } from "./fixtures";
 
 test("cleanText apara as pontas e junta espaços, sem mudar maiúsculas", () => {
   assert.equal(cleanText("  Casa   do  Vale "), "Casa do Vale");
   assert.equal(cleanText("frança"), "frança");
+});
+
+test("safra aceita somente ano completo entre 1900 e o ano atual", () => {
+  for (const value of ["1900", "2026", " 2020 "]) assert.equal(isValidVintage(value, 2026), true, value);
+  for (const value of ["", "1899", "2027", "20", "2020a", "20.20", "NV"]) assert.equal(isValidVintage(value, 2026), false, value);
 });
 
 test("mesmo vinho ignora maiúsculas e espaços nas pontas em nome, produtor e safra", () => {

@@ -252,10 +252,13 @@ async function main() {
   const candidateButtons = page.getByRole("button", { name: "Usar esta ficha", exact: true });
   assert.equal(await candidateButtons.count(), 2);
   await candidateButtons.first().click();
+  await page.getByLabel("Confirmei a safra no rótulo").check();
   assert.equal(await page.getByLabel("Nome do vinho").evaluate((element) => element.value), "Panul Carménère Neon 2020");
   await page.getByRole("checkbox", { name: /Ao salvar, associar o EAN-13/ }).check();
   await page.getByRole("button", { name: "Linha 1, coluna 3, disponível", exact: true }).click();
-  await page.getByRole("button", { name: "Adicionar garrafa", exact: true }).click();
+  await page.getByRole("button", { name: "Revisar cadastro", exact: true }).click();
+  await page.getByLabel(/Este vinho já existe/).check();
+  await page.getByRole("button", { name: "Confirmar e adicionar", exact: true }).click();
   await page.getByText("1 garrafa adicionada à adega").waitFor();
   await page.reload();
   await page.getByRole("button", { name: /Adega principal, linha 1, coluna 3, Panul Carménère Neon 2020/ }).waitFor();

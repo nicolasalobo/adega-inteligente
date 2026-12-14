@@ -521,6 +521,22 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .review-comment textarea:focus { border-color:#9b7471; outline:2px solid #9b747122; }
 .review-comment span small { margin-left:5px; color:#9a9084; font-size:10px; font-weight:400; }
 .identification-panel { display:grid; gap:8px; margin:0 0 16px; padding:12px; border:1px solid #e9e2d8; border-radius:9px; background:#fbfaf7; }
+.vintage-field { display:grid; align-content:start; gap:7px; }
+.vintage-choice, .duplicate-confirm { display:flex; align-items:center; gap:8px; min-height:44px; color:#5b5047; font-size:12px; line-height:1.4; }
+.vintage-choice input, .duplicate-confirm input { width:18px; height:18px; flex:none; accent-color:#713641; }
+.bottle-review-fields { display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:10px; margin:0 0 16px; }
+.bottle-review-fields div { padding:10px; border:1px solid #e9e2d8; border-radius:8px; }
+.bottle-review-fields dt { color:#786d61; font-size:11px; }
+.bottle-review-fields dd { margin:4px 0 0; color:#403832; font-size:14px; overflow-wrap:anywhere; }
+.bottle-review-fields em { color:#9b5e55; font-style:normal; }
+.bottle-review-positions { color:#51463d; font-size:13px; }
+.bottle-review-positions ul { padding-left:20px; line-height:1.6; }
+.duplicate-confirm { padding:10px; border:1px solid #ddcbb3; border-radius:8px; background:#fbf5e7; }
+.add-bottle-modal .picker-cell { width:44px; height:44px; font-size:11px; }
+@media (max-width:600px) {
+  .add-bottle-modal .field input, .add-bottle-modal .field select { height:44px; font-size:16px; }
+  .add-bottle-modal .primary-button, .add-bottle-modal .secondary-button, .add-bottle-modal .text-button { min-height:44px; }
+}
 .identification-heading { display:flex; align-items:center; gap:8px; color:#713641; }
 .identification-heading > div { display:grid; gap:3px; }
 .identification-heading strong { color:#51463d; font-size:10px; font-weight:650; }
