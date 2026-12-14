@@ -49,6 +49,41 @@ try {
     await selected.waitFor();
     assert.equal(await selected.getAttribute("aria-label"), "Brancos & especiais, linha 1, coluna 2, Pinot Noir de Domaine des Pins");
     assert.ok(taps <= 3, `garrafa encontrada em ${taps} toques; o limite é 3`);
+    if (viewport.width === 390) {
+      const moveButton = page.getByRole("button", { name: "Mover", exact: true });
+      const moveStyle = await moveButton.evaluate((element) => ({ fontSize: parseFloat(getComputedStyle(element).fontSize), height: element.getBoundingClientRect().height }));
+      assert.ok(moveStyle.fontSize >= 12 && moveStyle.height >= 44, "ação Mover deve ter texto visível e alvo adequado no celular");
+      await page.getByRole("button", { name: "Nova prateleira", exact: true }).click();
+      const editor = page.getByRole("dialog", { name: "Nova prateleira" });
+      await editor.getByLabel("Nome da prateleira").fill("Mapa grande");
+      await editor.getByLabel("Linhas").selectOption("20");
+      await editor.getByLabel("Colunas").selectOption("10");
+      await editor.getByRole("button", { name: /Organizar por critério/ }).click();
+      await editor.getByLabel("Valores na ordem da prateleira").fill(["Estados Unidos", ...Array(9).fill("Brasil")].join(", "));
+      await editor.getByRole("button", { name: "Criar prateleira" }).click();
+      const grid = page.locator(".shelf-grid");
+      assert.equal(await grid.locator(".shelf-cell").count(), 200);
+      assert.equal(await page.getByLabel("Categorias das colunas").locator("span").count(), 10);
+      const aligned = await page.evaluate(() => {
+        const labels = [...document.querySelectorAll(".rack-column-rules span")];
+        const cells = [...document.querySelectorAll(".shelf-grid .shelf-cell")].slice(0, 10);
+        return labels.every((label, index) => Math.abs(label.getBoundingClientRect().left - cells[index].getBoundingClientRect().left) < 1);
+      });
+      assert.equal(aligned, true, "categorias devem ficar alinhadas às posições, inclusive com nomes longos");
+      const cellSize = await grid.locator(".shelf-cell").first().evaluate((element) => ({ width: element.getBoundingClientRect().width, height: element.getBoundingClientRect().height }));
+      assert.ok(cellSize.width >= 44 && cellSize.height >= 44, "posições do mapa precisam ter pelo menos 44px");
+      const scroll = await page.locator(".rack-content").evaluate((element) => ({ width: element.clientWidth, content: element.scrollWidth }));
+      assert.ok(scroll.content > scroll.width, "mapa grande deve permitir rolagem horizontal");
+      const lastCell = page.getByRole("button", { name: "Mapa grande, linha 20, coluna 10, posição livre" });
+      await lastCell.click();
+      await page.getByText("Um espaço esperando por um vinho.").waitFor();
+      await page.waitForFunction(() => {
+        const panel = document.querySelector(".position-panel");
+        return panel && panel.getBoundingClientRect().top < window.innerHeight;
+      });
+      const width = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
+      assert.equal(width.viewport, width.document, "mapa grande não deve quebrar a largura da página");
+    }
     await page.close();
   }
   console.log("UI local encontrar vinho: busca sem acento, filtro por país e localização abrindo o mapa destacado em 2 toques (desktop e celular) aprovados.");

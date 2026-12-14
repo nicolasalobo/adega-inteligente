@@ -60,12 +60,15 @@ try {
   assert.ok(modalWidth <= pageWidth.viewport, "wine form must fit the mobile viewport");
 
   const ean = modal.getByLabel("EAN-13");
+  const scanButton = modal.getByRole("button", { name: "Abrir câmera para ler o código" });
+  const scanStyle = await scanButton.evaluate((element) => ({ fontSize: parseFloat(getComputedStyle(element).fontSize), height: element.getBoundingClientRect().height }));
+  assert.ok(scanStyle.fontSize >= 12 && scanStyle.height >= 44, "o botão do scanner precisa ter texto visível e tamanho para toque");
   await ean.fill("7892500022444");
   await modal.getByRole("alert").filter({ hasText: "EAN-13 inválido" }).waitFor({ state: "visible" });
   await ean.fill("7892500022445");
   assert.equal(await modal.getByRole("button", { name: "Consultar" }).isDisabled(), true, "lookup must remain disabled without authenticated Neon");
 
-  await modal.getByRole("button", { name: "Abrir câmera para ler o código" }).click();
+  await scanButton.click();
   const scanner = page.getByRole("dialog", { name: "Scanner de código de barras" });
   await scanner.waitFor({ state: "visible" });
   await page.waitForFunction(() => {

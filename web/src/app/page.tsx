@@ -258,7 +258,12 @@ export default function Home() {
                 search={search}
                 selectedPosition={selectedPosition}
                 onSelectShelf={selectShelf}
-                onSelectPosition={setSelectedPosition}
+                onSelectPosition={(key) => {
+                  setSelectedPosition(key);
+                  if (window.matchMedia("(max-width: 900px)").matches) {
+                    window.requestAnimationFrame(() => document.querySelector(".position-panel")?.scrollIntoView({ block: "start", behavior: "smooth" }));
+                  }
+                }}
                 panel={<PositionPanel
                   shelf={activeShelf}
                   selectedPosition={selectedPosition}

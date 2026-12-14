@@ -1,7 +1,7 @@
 "use client";
 
 import { Leaf, Sparkles, Wine } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { criterionLabel, positionKey, type Bottle, type CellarState, type Shelf, type Wine as WineRecord } from "@/lib/cellar";
 import { criterionNames } from "@/lib/shelf";
 import { bottlesOnShelf } from "@/lib/stats";
@@ -51,10 +51,13 @@ export function CellarMap({
 
         <div className="rack-outer">
           <div className="rack-heading"><span>PRATELEIRA</span><span>POSIÇÃO FÍSICA</span></div>
-          <div className="rack-body">
+          <div className={`rack-body ${shelf.rule?.axis === "column" ? "has-column-rules" : ""}`}>
             <div className="rack-row-numbers" style={{ gridTemplateRows: `repeat(${shelf.rows}, minmax(25px, 1fr))` }} aria-hidden="true">{Array.from({ length: shelf.rows }, (_, index) => <span key={index}>{String(index + 1).padStart(2, "0")}</span>)}</div>
-            <div className="rack-content">
-              <div className="shelf-grid" style={{ gridTemplateColumns: `repeat(${shelf.columns}, minmax(0, 1fr))` }}>
+            <div className="rack-content" style={{ "--rack-content-width": `${shelf.columns * 44 + Math.max(0, shelf.columns - 1) * 3}px` } as CSSProperties}>
+              {shelf.rule?.axis === "column" && <div className="rack-column-rules" style={{ gridTemplateColumns: `repeat(${shelf.columns}, minmax(var(--rack-cell-min, 0px), 1fr))` }} aria-label="Categorias das colunas">
+                {shelf.rule.values.map((value, index) => <span key={index} title={`Coluna ${index + 1}: ${value}`}>{value}</span>)}
+              </div>}
+              <div className="shelf-grid" style={{ gridTemplateColumns: `repeat(${shelf.columns}, minmax(var(--rack-cell-min, 0px), 1fr))` }}>
                 {Array.from({ length: shelf.rows * shelf.columns }, (_, index) => {
                   const row = Math.floor(index / shelf.columns) + 1;
                   const column = (index % shelf.columns) + 1;
@@ -76,11 +79,12 @@ export function CellarMap({
                   </button>;
                 })}
               </div>
-              <div className="rack-column-numbers" style={{ gridTemplateColumns: `repeat(${shelf.columns}, minmax(0, 1fr))` }} aria-hidden="true">
+              <div className="rack-column-numbers" style={{ gridTemplateColumns: `repeat(${shelf.columns}, minmax(var(--rack-cell-min, 0px), 1fr))` }} aria-hidden="true">
                 {Array.from({ length: shelf.columns }, (_, index) => <span key={index}>{String(index + 1).padStart(2, "0")}</span>)}
               </div>
             </div>
           </div>
+          <p className="rack-scroll-hint">Deslize o mapa para os lados para ver todas as colunas.</p>
           <div className="rack-footer"><span><span className="legend-dot filled" /> Ocupada</span><span><span className="legend-dot vacant" /> Livre</span><span className="rack-footer-hint">Clique em uma posição para ver detalhes</span></div>
         </div>
 
