@@ -50,6 +50,15 @@ try {
   });
 
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Editar prateleira" }).click();
+  const shelfEditor = page.getByRole("dialog", { name: "Editar prateleira" });
+  await shelfEditor.getByRole("button", { name: /Organizar por critério/ }).click();
+  assert.equal(await shelfEditor.getByLabel("Organizar por").inputValue(), "column");
+  await shelfEditor.getByText("Para 10 colunas, informe 10 valores.", { exact: false }).waitFor();
+  await shelfEditor.getByLabel("Valores na ordem da prateleira").fill(Array(10).fill("Brasil").join(", "));
+  await shelfEditor.getByRole("button", { name: "Salvar alterações" }).click();
+  await shelfEditor.getByRole("alert").filter({ hasText: /linha \d+, coluna \d+.*não corresponde à nova regra/ }).waitFor();
+  await shelfEditor.getByRole("button", { name: "Cancelar" }).click();
   await page.getByRole("button", { name: "Adega principal, linha 1, coluna 1, Malbec de altitude de Serra Clara" }).click();
   answers = ["Adega principal/3/3"];
   await page.getByRole("button", { name: "Mover", exact: true }).click();

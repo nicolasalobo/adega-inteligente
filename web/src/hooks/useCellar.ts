@@ -8,7 +8,7 @@ import type { MoveTarget } from "@/lib/move";
 import { ensureRemoteCellar, fetchCellarInventory } from "@/lib/neon/cellar-data";
 import { createNeonBrowserClient, hasNeonConfig, type NeonBrowserClient } from "@/lib/neon/client";
 import { createNeonRepository } from "@/lib/neon/neon-repository";
-import { findOutOfBoundsBottle, type PositionDraft } from "@/lib/shelf";
+import { findShelfEditConflicts, type PositionDraft } from "@/lib/shelf";
 import { validateReview } from "@/lib/stats";
 import type { WineDraft } from "@/lib/wine";
 
@@ -122,8 +122,12 @@ export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
   }
 
   async function updateShelf(shelfId: string, input: ShelfInput) {
-    if (findOutOfBoundsBottle(cellar.bottles, shelfId, input.rows, input.columns)) {
-      throw new Error("Mova as garrafas que estão fora do novo tamanho antes de reduzir a prateleira.");
+    const conflicts = findShelfEditConflicts(cellar.bottles, cellar.wines, { ...input, id: shelfId });
+    if (conflicts.length) {
+      const { bottle, wine, reason } = conflicts[0];
+      const location = `${wine?.name ?? "Garrafa"} (linha ${bottle.row}, coluna ${bottle.column})`;
+      const more = conflicts.length > 1 ? ` Há mais ${conflicts.length - 1} ${conflicts.length === 2 ? "garrafa afetada" : "garrafas afetadas"}.` : "";
+      throw new Error(`${location} ${reason === "outside" ? "ficaria fora do novo tamanho" : "não corresponde à nova regra"}. Mova ou retire essa garrafa antes de alterar a prateleira.${more}`);
     }
     applyUpdate(await requireRepository().updateShelf(shelfId, input));
   }

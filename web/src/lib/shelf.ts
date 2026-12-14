@@ -77,6 +77,19 @@ export function findOutOfBoundsBottle(bottles: Bottle[], shelfId: string, rows: 
   return bottles.find((bottle) => bottle.shelfId === shelfId && (bottle.row > rows || bottle.column > columns));
 }
 
+/** Garrafas que não caberiam na prateleira após a edição. */
+export function findShelfEditConflicts(bottles: Bottle[], wines: Wine[], nextShelf: Shelf) {
+  const wineById = new Map(wines.map((wine) => [wine.id, wine]));
+  return bottles.filter((bottle) => bottle.shelfId === nextShelf.id).flatMap((bottle) => {
+    const wine = wineById.get(bottle.wineId);
+    const outside = bottle.row > nextShelf.rows || bottle.column > nextShelf.columns;
+    const incompatible = nextShelf.organization === "structured" &&
+      (!nextShelf.rule || !wine || !wineFitsPosition(wine, nextShelf, bottle.row, bottle.column));
+    if (!outside && !incompatible) return [];
+    return [{ bottle, wine, reason: outside ? "outside" as const : "incompatible" as const }];
+  });
+}
+
 /** "Brasil, França , , Itália" → ["Brasil", "França", "Itália"]. */
 export function parseRuleValues(input: string) {
   return input.split(",").map((value) => value.trim()).filter(Boolean);

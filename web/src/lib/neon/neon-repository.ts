@@ -56,7 +56,7 @@ export function createNeonRepository(client: NeonBrowserClient, cellarId: string
 
     async updateShelf(shelfId, input) {
       const { data, error } = await client.from("shelves").update(shelfColumns(input)).eq("id", shelfId).select("*").single();
-      if (error) throw new Error(error.message || "Não foi possível atualizar a prateleira.");
+      if (error) throw new Error(error.code === "23514" ? "A alteração deixaria garrafas fora da prateleira ou incompatíveis com a regra. Atualize a página e confira as posições." : error.message || "Não foi possível atualizar a prateleira.");
       const shelf = shelfFromDatabase(data);
       return (current) => ({ ...current, shelves: current.shelves.map((item) => item.id === shelfId ? shelf : item) });
     },
