@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { eligiblePositions, findOutOfBoundsBottle, findShelfEditConflicts, isMissingRuleValue, isRuleField, occupiedPositionKeys, parseRuleValues, requiredRuleValueCount, ruleValueAt, shelfPositions, wineFitsPosition } from "../../src/lib/shelf";
+import { assignRuleRange, eligiblePositions, findOutOfBoundsBottle, findShelfEditConflicts, isMissingRuleValue, isRuleField, occupiedPositionKeys, parseRuleValues, requiredRuleValueCount, ruleValueAt, shelfPositions, wineFitsPosition } from "../../src/lib/shelf";
 import { bottle, countryColumnsShelf, freeShelf, wine } from "./fixtures";
 
 test("posições percorrem a prateleira linha por linha, começando em 1", () => {
@@ -74,4 +74,16 @@ test("valores da regra: separados por vírgula, sem vazios, um por linha ou colu
   assert.deepEqual(parseRuleValues(" Brasil, França , , Itália,"), ["Brasil", "França", "Itália"]);
   assert.equal(requiredRuleValueCount("row", 4, 8), 4);
   assert.equal(requiredRuleValueCount("column", 4, 8), 8);
+});
+
+test("intervalos de colunas preservam posições vazias e substituem apenas as escolhidas", () => {
+  const first = assignRuleRange("", 4, 2, 3, " Argentina ");
+  assert.equal(first, ", Argentina, Argentina, ");
+  const second = assignRuleRange(first, 4, 1, 1, "Brasil");
+  assert.equal(second, "Brasil, Argentina, Argentina, ");
+  assert.equal(assignRuleRange(second, 4, 4, 4, "França"), "Brasil, Argentina, Argentina, França");
+  assert.equal(assignRuleRange("Brasil, Chile, França", 2, 1, 1, "Itália"), "Itália, Chile, França", "valores excedentes não devem ser descartados silenciosamente");
+  for (const [start, end, value] of [[0, 1, "Brasil"], [3, 2, "Brasil"], [1, 5, "Brasil"], [1, 2, ""], [1, 2, "Brasil, Chile"]] as const) {
+    assert.throws(() => assignRuleRange("", 4, start, end, value));
+  }
 });

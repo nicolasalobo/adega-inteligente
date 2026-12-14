@@ -95,6 +95,18 @@ export function parseRuleValues(input: string) {
   return input.split(",").map((value) => value.trim()).filter(Boolean);
 }
 
+/** Atribui um valor a um intervalo sem deslocar as posições ainda não preenchidas. */
+export function assignRuleRange(input: string, count: number, start: number, end: number, value: string) {
+  const cleanValue = value.trim();
+  if (!Number.isInteger(count) || count < 1 || !Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start || end > count || !cleanValue || cleanValue.includes(",")) {
+    throw new Error("Informe um valor e um intervalo válido.");
+  }
+  const slots = input.split(",").map((item) => item.trim());
+  while (slots.length < count) slots.push("");
+  for (let index = start - 1; index < end; index++) slots[index] = cleanValue;
+  return slots.join(", ");
+}
+
 /** Quantos valores a regra precisa: um por linha ou um por coluna. */
 export function requiredRuleValueCount(axis: ShelfAxis, rows: number, columns: number) {
   return axis === "row" ? rows : columns;

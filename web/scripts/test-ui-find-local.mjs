@@ -59,7 +59,17 @@ try {
       await editor.getByLabel("Linhas").selectOption("20");
       await editor.getByLabel("Colunas").selectOption("10");
       await editor.getByRole("button", { name: /Organizar por critério/ }).click();
-      await editor.getByLabel("Valores na ordem da prateleira").fill(["Estados Unidos", ...Array(9).fill("Brasil")].join(", "));
+      await editor.getByText("Preencher várias colunas de uma vez").click();
+      await editor.getByLabel("Valor para o intervalo").fill("Estados Unidos");
+      await editor.getByRole("button", { name: "Aplicar ao intervalo" }).click();
+      await editor.locator(".rule-preview").getByText("Coluna 2", { exact: true }).waitFor();
+      await editor.getByRole("button", { name: "Criar prateleira" }).click();
+      await editor.getByRole("alert").filter({ hasText: "Preencha exatamente 10 categorias" }).waitFor();
+      await editor.getByLabel("Valor para o intervalo").fill("Brasil");
+      await editor.getByLabel("Da coluna").fill("2");
+      await editor.getByLabel("Até a coluna").fill("10");
+      await editor.getByRole("button", { name: "Aplicar ao intervalo" }).click();
+      assert.equal(await editor.getByLabel("Valores na ordem da prateleira").inputValue(), ["Estados Unidos", ...Array(9).fill("Brasil")].join(", "));
       await editor.getByRole("button", { name: "Criar prateleira" }).click();
       const grid = page.locator(".shelf-grid");
       assert.equal(await grid.locator(".shelf-cell").count(), 200);

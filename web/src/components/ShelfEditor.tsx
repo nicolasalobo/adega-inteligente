@@ -4,7 +4,7 @@ import { Check, Plus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { Shelf, ShelfAxis, WineCriterion } from "@/lib/cellar";
 import type { ShelfInput } from "@/lib/cellar-repository";
-import { criterionNames, parseRuleValues, requiredRuleValueCount } from "@/lib/shelf";
+import { assignRuleRange, criterionNames, parseRuleValues, requiredRuleValueCount } from "@/lib/shelf";
 import { cleanText } from "@/lib/wine";
 
 /** Criar ou editar uma prateleira: nome, tamanho e organização (livre ou por regra). */
@@ -16,15 +16,22 @@ export function ShelfEditor({ onClose, onSave, shelf }: { onClose: () => void; o
   const [criterion, setCriterion] = useState<WineCriterion>(shelf?.rule?.criterion ?? "country");
   const [axis, setAxis] = useState<ShelfAxis>(shelf?.rule?.axis ?? "column");
   const [valueInput, setValueInput] = useState(shelf?.rule?.values.join(", ") ?? "");
+  const [rangeValue, setRangeValue] = useState("");
+  const [rangeStart, setRangeStart] = useState("1");
+  const [rangeEnd, setRangeEnd] = useState("1");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const ruleValues = parseRuleValues(valueInput);
+  const ruleSlots = valueInput.split(",").map((value) => value.trim());
   const requiredValues = requiredRuleValueCount(axis, rows, columns);
+  const start = Number(rangeStart);
+  const end = Number(rangeEnd);
+  const validRange = rangeValue.trim().length > 0 && !rangeValue.includes(",") && /^\d+$/.test(rangeStart) && /^\d+$/.test(rangeEnd) && start >= 1 && end >= start && end <= requiredValues;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (organization === "structured" && ruleValues.length !== requiredValues) {
-      setError(`Informe exatamente ${requiredValues} categorias, separadas por vírgula.`);
+    if (organization === "structured" && (ruleSlots.length !== requiredValues || ruleSlots.some((value) => !value))) {
+      setError(`Preencha exatamente ${requiredValues} categorias, uma para cada ${axis === "row" ? "linha" : "coluna"}.`);
       return;
     }
     setSaving(true);
@@ -63,7 +70,17 @@ export function ShelfEditor({ onClose, onSave, shelf }: { onClose: () => void; o
               <label className="field"><span>Organizar por</span><select value={axis} onChange={(event) => { setAxis(event.target.value as ShelfAxis); setError(""); }}><option value="row">Linhas</option><option value="column">Colunas</option></select></label>
               <label className="field full"><span>Valores na ordem da prateleira <i>*</i></span><input value={valueInput} onChange={(event) => { setValueInput(event.target.value); setError(""); }} placeholder={axis === "row" ? "Brasil, França, Itália, Chile, Portugal" : "Brasil, França, Itália, Chile, Portugal, Espanha, Argentina, EUA"} required /><small className="field-help">Separe por vírgula. Para {requiredValues} {axis === "row" ? "linhas" : "colunas"}, informe {requiredValues} valores.</small></label>
             </div>
-            <div className="rule-preview"><span>PRÉVIA</span>{Array.from({ length: requiredValues }, (_, index) => <i key={index} style={{ background: `hsl(${13 + index * 24} 24% ${83 - (index % 3) * 4}%)` }}>{ruleValues[index] || `${axis === "row" ? "Linha" : "Coluna"} ${index + 1}`}</i>)}</div>
+            <details className="rule-range">
+              <summary>Preencher várias {axis === "row" ? "linhas" : "colunas"} de uma vez</summary>
+              <div className="form-grid">
+                <label className="field full"><span>Valor para o intervalo</span><input value={rangeValue} onChange={(event) => setRangeValue(event.target.value)} placeholder="Ex.: Argentina" /></label>
+                <label className="field"><span>Da {axis === "row" ? "linha" : "coluna"}</span><input inputMode="numeric" value={rangeStart} onChange={(event) => setRangeStart(event.target.value)} /></label>
+                <label className="field"><span>Até a {axis === "row" ? "linha" : "coluna"}</span><input inputMode="numeric" value={rangeEnd} onChange={(event) => setRangeEnd(event.target.value)} /></label>
+              </div>
+              <button type="button" className="range-apply" disabled={!validRange} onClick={() => { setValueInput(assignRuleRange(valueInput, requiredValues, start, end, rangeValue)); setError(""); }}>Aplicar ao intervalo</button>
+              {!validRange && <small>Informe um valor sem vírgula e um intervalo de 1 a {requiredValues}.</small>}
+            </details>
+            <div className="rule-preview"><span>PRÉVIA</span>{Array.from({ length: requiredValues }, (_, index) => <i key={index} style={{ background: `hsl(${13 + index * 24} 24% ${83 - (index % 3) * 4}%)` }}>{ruleSlots[index] || `${axis === "row" ? "Linha" : "Coluna"} ${index + 1}`}</i>)}</div>
           </div>}
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="modal-actions"><button type="button" className="text-button" onClick={onClose} disabled={saving}>Cancelar</button><button type="submit" className="primary-button" disabled={!name.trim() || saving}>{saving ? "Salvando…" : shelf ? <><Check size={16} /> Salvar alterações</> : <><Plus size={16} /> Criar prateleira</>}</button></div>
