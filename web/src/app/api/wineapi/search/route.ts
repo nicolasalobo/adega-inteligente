@@ -1,4 +1,5 @@
 import { hasSignedInNeonUser } from "@/lib/neon/server-auth";
+import { wineApiCandidateMatchesQuery } from "@/lib/wineapi-relevance";
 
 type WineApiSearchItem = {
   id: string;
@@ -55,7 +56,9 @@ export async function GET(request: Request) {
     }
 
     const data = (await response.json()) as { results?: WineApiSearchItem[]; total?: number };
-    return Response.json({ results: data.results ?? [], total: data.total ?? 0 });
+    const results = (Array.isArray(data.results) ? data.results : [])
+      .filter((item) => item && typeof item.name === "string" && wineApiCandidateMatchesQuery(item, query));
+    return Response.json({ results, total: results.length });
   } catch {
     return Response.json(
       { error: "Não foi possível conectar à WineAPI. Confira sua conexão e tente novamente." },
