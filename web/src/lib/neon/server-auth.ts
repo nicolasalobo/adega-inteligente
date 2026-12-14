@@ -36,6 +36,15 @@ export async function getAuthenticatedNeonRequest(request: Request): Promise<Aut
     if (error || typeof userId !== "string" || !userId) return null;
 
     const client = createAuthenticatedDataClient(databaseUrl, accessToken);
+    // getClaims apenas decodifica o JWT; ele não verifica a assinatura. A Data API
+    // valida o token e aplica RLS. Exigir a própria adega evita tratar um token
+    // forjado ou uma resposta anônima vazia como uma sessão autenticada.
+    const { data: cellars, error: cellarError } = await client
+      .from("cellars")
+      .select("id")
+      .eq("owner_id", userId)
+      .limit(1);
+    if (cellarError || !cellars?.length) return null;
     return { userId, accessToken, client };
   } catch {
     return null;
