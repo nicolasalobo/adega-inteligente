@@ -49,15 +49,15 @@ Fontes de referência dos códigos testados: EAN `7892500022445` aparece como Vi
 
 ## Banco e autenticação
 
-O projeto usa Neon Postgres, Neon Auth e a Data API. O cadastro cria a adega e a primeira prateleira; login e consultas usam o endereço público do endpoint, sem senha do banco no navegador. O Postgres aplica RLS para separar os dados por proprietário. O branch de desenvolvimento é Free, persistente (`Expires: Never`), tem as migrations 0001–0009 e começa sem registros nas tabelas da aplicação.
+O projeto usa Neon Postgres, Neon Auth e a Data API. O cadastro cria a adega e a primeira prateleira; login e consultas usam o endereço público do endpoint, sem senha do banco no navegador. O Postgres aplica RLS para separar os dados por proprietário. O branch de desenvolvimento é Free, persistente (`Expires: Never`) e tem as migrations 0001–0013.
 
-A estrutura 0001–0009 já está aplicada no branch de desenvolvimento. Não reaplique essas migrations. Para migrations futuras ou seed, copie a connection string direta do botão **Connect** no branch `fase4-dev-persistente-20261124` para `DATABASE_URL` dentro de `.env.local`, confira o ID `br-falling-base-beux9a0a` no console e só então execute:
+A estrutura 0001–0013 já está aplicada no branch de desenvolvimento. Não reaplique essas migrations. Para migrations futuras ou seed, copie a connection string direta do botão **Connect** no branch `fase4-dev-persistente-20261124` para `DATABASE_URL` dentro de `.env.local`, confira o ID `br-falling-base-beux9a0a` no console e só então execute:
 
 ```powershell
 npm run db:migrate
 ```
 
-As migrations aditivas 0010–0013 criam a janela de consumo, reforçam a proteção de garrafas e habilitam a edição da ficha no banco. Elas ainda precisam ser aplicadas e verificadas no ambiente de desenvolvimento; não foram aplicadas em produção. Até a atualização do banco, a edição e a janela funcionam na demonstração local, mas a conta conectada informa que o ambiente precisa ser atualizado.
+As migrations aditivas 0010–0013 criam a janela de consumo, reforçam a proteção de garrafas e habilitam a edição da ficha no banco. Foram aplicadas ao ambiente de desenvolvimento, após validação em PostgreSQL temporário; não foram aplicadas em produção. Após a aplicação, o teste de autenticação, operações de estoque e isolamento entre duas contas passou no Neon de desenvolvimento.
 
 Mantenha `DATABASE_URL` local e privada. O app normal só precisa de `NEXT_PUBLIC_NEON_DATABASE_URL`.
 
