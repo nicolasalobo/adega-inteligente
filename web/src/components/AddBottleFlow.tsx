@@ -26,6 +26,7 @@ import {
   catalogReferenceName,
   draftFromCatalog,
   fetchWineCatalogDetail,
+  searchOpenWineCatalog,
   searchWineCatalog,
   type WineCatalogCandidate,
 } from "@/lib/wineapi-catalog";
@@ -127,7 +128,13 @@ export function AddBottleFlow({
     }
     try {
       const accessToken = await requireAccessToken(neonClient, "Entre na sua conta da adega para pesquisar vinhos.");
-      const results = await searchWineCatalog(accessToken, query);
+      let results: WineCatalogCandidate[] = [];
+      let openCatalogAvailable = false;
+      try { results = await searchOpenWineCatalog(accessToken, query); openCatalogAvailable = true; } catch { /* Outro catálogo pode estar disponível. */ }
+      if (!results.length) {
+        try { results = await searchWineCatalog(accessToken, query); }
+        catch (error) { if (!openCatalogAvailable) throw error; }
+      }
       setCatalogResults(results);
       if (!results.length) setCatalogMessage(existing.length ? "Nenhum outro resultado no catálogo. Confira as fichas da sua adega abaixo." : "Nenhum resultado. Você pode preencher a ficha manualmente abaixo.");
     } catch (searchError) {
@@ -154,8 +161,7 @@ export function AddBottleFlow({
     setSelectedCandidateId(candidate.id);
     setCatalogMessage("");
     try {
-      const accessToken = await requireAccessToken(neonClient, "Entre na sua conta da adega para carregar a ficha.");
-      const detail = await fetchWineCatalogDetail(accessToken, candidate.id);
+      const detail = candidate.source === "elid" ? {} : await fetchWineCatalogDetail(await requireAccessToken(neonClient, "Entre na sua conta da adega para carregar a ficha."), candidate.id);
       const catalogDraft = draftFromCatalog(detail, candidate);
       setDraft(catalogDraft);
       setConfirmBarcodeAssociation(false);
@@ -163,7 +169,8 @@ export function AddBottleFlow({
       setVintageUnknown(false);
       setVintageConfirmed(false);
       setVintageFromCatalog(true);
-      setCatalogMessage(catalogDraft.grape
+      setCatalogMessage(candidate.source === "elid" ? "Sugestão do ELID. Confira o rótulo e complete os dados, inclusive a safra."
+        : catalogDraft.grape
         ? "Ficha preenchida. Revise os campos antes de adicionar as garrafas."
         : "A WineAPI não informou a uva para este vinho. Revise os campos e preencha a uva manualmente, se souber.");
       setSelectedKeys([]);
@@ -272,6 +279,7 @@ export function AddBottleFlow({
             }}
           />
           <section className="catalog-search" aria-label="Buscar vinho no catálogo">
+            <p className="catalog-provider-note">Na conta conectada, o nome é enviado aos catálogos disponíveis. Confira os dados no rótulo antes de salvar.</p>
             <div className="catalog-search-row">
               <label className="field"><span>Nome, produtor ou safra</span><input value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void searchCatalog(); } }} placeholder="Ex.: Quara Estate Malbec 2016" /></label>
               <button type="button" className="secondary-button catalog-search-button" onClick={() => void searchCatalog()} disabled={searchingCatalog || loadingCandidateId !== ""}>
@@ -287,7 +295,7 @@ export function AddBottleFlow({
             </div>}
             {catalogResults.length > 0 && <>
               <div className="catalog-results-heading" style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginTop: 2 }}><strong style={{ color: "#554b42", fontSize: 11, fontWeight: 650 }}>Resultados</strong><span style={{ color: "#9a9084", fontSize: 9 }}>{catalogResults.length} opções · selecione uma para carregar a ficha</span></div>
-              <div className="catalog-results" role="list" aria-label="Resultados da WineAPI" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))", gap: 9, maxHeight: 300, overflowY: "auto", padding: "1px 3px 3px 1px", alignContent: "start" }}>
+              <div className="catalog-results" role="list" aria-label="Resultados do catálogo" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))", gap: 9, maxHeight: 300, overflowY: "auto", padding: "1px 3px 3px 1px", alignContent: "start" }}>
                 {catalogResults.map((candidate) => {
                   const location = catalogCandidateLocation(candidate);
                   const selected = selectedCandidateId === candidate.id;
@@ -298,6 +306,7 @@ export function AddBottleFlow({
                       <span className="catalog-result-winery" style={{ display: "block", overflow: "hidden", color: "#897d70", fontSize: 9, lineHeight: 1.35, textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{catalogReferenceName(candidate.winery) || "Produtor não informado"}</span>
                       <span className="catalog-result-tags" style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
                         <span style={tagStyle}>{candidate.vintage == null ? "Safra não informada" : "Safra " + candidate.vintage}</span>
+                        {candidate.source === "elid" && <span style={tagStyle}>ELID.wine</span>}
                         {location && <span style={tagStyle}>{location}</span>}
                         {candidate.type && <span style={tagStyle}>{candidate.type}</span>}
                       </span>
@@ -306,7 +315,7 @@ export function AddBottleFlow({
                   </button>;
                 })}
               </div>
-              <p className="catalog-results-note" style={{ margin: "-3px 0 0", color: "#9a9084", fontSize: 9, lineHeight: 1.45 }}>As uvas aparecem na ficha quando a WineAPI tem essa informação cadastrada.</p>
+              <p className="catalog-results-note" style={{ margin: "-3px 0 0", color: "#70665d", fontSize: 11, lineHeight: 1.45 }}>Confira todas as informações no rótulo. Dados de vinhos fornecidos por <a href="https://elid.wine" target="_blank" rel="noreferrer">ELID.wine</a> quando indicado.</p>
             </>}
           </section>
           <div className="catalog-review-label">Ficha do vinho <span>Confira e complete antes de salvar</span></div>

@@ -16,9 +16,11 @@ Com o aplicativo publicado em HTTPS, no iPhone abra o endereço no Safari e use 
 
 `npm run test:pwa-local` verifica o manifesto, os ícones, o layout em viewport móvel e os erros de instalação informados pelo Chromium. O teste usa Chrome instalado ou o navegador do Playwright; se necessário, defina `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. O contexto de teste é anônimo e não substitui uma instalação real em iPhone ou Android. A aplicação precisa de conexão para consultar e sincronizar a conta.
 
-## Busca de vinhos na WineAPI
+## Busca de vinhos no cadastro
 
-Para ativar a busca no cadastro, gere uma chave em **API Keys** no dashboard da WineAPI e coloque-a em `WINEAPI_API_KEY` no arquivo local `.env.local`. Não use o prefixo `NEXT_PUBLIC_` nessa variável: a chave é lida somente pelas rotas do servidor. Depois, reinicie `npm run dev`. O arquivo `.env.local` já é ignorado pelo Git.
+A busca autenticada consulta primeiro o catálogo aberto [ELID.wine](https://elid.wine/api), sem chave. O nome digitado é enviado ao serviço quando a pessoa toca em Buscar. Os dados básicos são licenciados em CC BY 4.0 com atribuição exibida no aplicativo. A resposta é uma sugestão sujeita a cobertura e erros: todos os termos textuais devem aparecer na sugestão, e a safra nunca é inferida a partir da pesquisa. Os campos precisam ser conferidos e completados no rótulo. O endpoint compartilha o limite persistente de 30 identificações por hora com a identificação por código; o serviço externo também aplica seus próprios limites.
+
+Quando o ELID não retorna sugestões, a WineAPI pode ser usada como alternativa se houver uma licença apropriada e uma chave em `WINEAPI_API_KEY` no arquivo local `.env.local`. O plano gratuito da WineAPI restringe o uso a fins pessoais e não comerciais. Não use o prefixo `NEXT_PUBLIC_` nessa variável: a chave é lida somente pelas rotas do servidor. Depois, reinicie `npm run dev`. O arquivo `.env.local` já é ignorado pelo Git.
 
 As rotas de busca exigem uma sessão ativa na adega e chamam a WineAPI pelo servidor. A seleção de um resultado carrega os detalhes da ficha; revise os campos preenchidos antes de salvar. Se não houver resultado ou a API estiver indisponível, o cadastro manual continua disponível.
 
