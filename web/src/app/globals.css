@@ -307,6 +307,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .catalog-search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
 .catalog-search-row .field { font-size: 10px; }
 .catalog-search-button { min-height: 35px; white-space: nowrap; }
+.existing-wine-results { display: grid; gap: 7px; max-height: 260px; overflow-y: auto; }
+.existing-wine-results > strong { color: #554b42; font-size: 12px; }
+.existing-wine-results button { display: grid; gap: 4px; min-height: 48px; padding: 9px 11px; border: 1px solid #e9e2d8; border-radius: 8px; background: #fffefa; color: #403832; text-align: left; cursor: pointer; }
+.existing-wine-results button:hover { border-color: #a47b7b; }
+.existing-wine-results small { color: #70665d; font-size: 12px; }
 .catalog-message { margin: 0; padding: 9px 11px; border: 1px solid #eee5d9; border-radius: 8px; background: #fffdf9; color: #806d5c; font-size: 10px; line-height: 1.55; }
 .catalog-results-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 2px; }
 .catalog-results-heading strong { color: #554b42; font-size: 11px; font-weight: 650; }

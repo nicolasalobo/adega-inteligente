@@ -29,7 +29,7 @@ export async function GET(request: Request) {
   const apiKey = process.env.WINEAPI_API_KEY;
   if (!apiKey) {
     return Response.json(
-      { error: "Configure WINEAPI_API_KEY no arquivo web/.env.local para ativar a busca." },
+      { error: "A busca no catálogo está indisponível. Você pode preencher a ficha manualmente." },
       { status: 503 },
     );
   }

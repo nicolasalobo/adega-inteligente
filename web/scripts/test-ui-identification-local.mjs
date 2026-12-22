@@ -120,8 +120,11 @@ try {
   await page.getByRole("status").filter({ hasText: "garrafa adicionada à adega" }).waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Registrar vinho" }).click();
   const again = page.getByRole("dialog", { name: "Adicionar à adega" });
-  await again.getByPlaceholder("Ex.: Malbec Reserva").fill("Vinho de regressão local");
-  await again.getByPlaceholder("Ex.: Bodega del Valle").fill("Produtor de teste");
+  await again.getByLabel("Nome, produtor ou safra").fill("regressao local");
+  await again.getByRole("button", { name: "Buscar", exact: true }).click();
+  await again.getByLabel("Vinhos da sua adega").getByRole("button", { name: /Vinho de regressão local/ }).click();
+  assert.equal(await again.getByPlaceholder("Ex.: Malbec Reserva").inputValue(), "Vinho de regressão local");
+  assert.equal(await again.getByPlaceholder("Ex.: Bodega del Valle").inputValue(), "Produtor de teste");
   await again.getByLabel("Sem safra / não sei").check();
   await again.locator("button.picker-cell:not(:disabled)").first().click();
   await again.getByRole("button", { name: "Revisar cadastro" }).click();
