@@ -48,12 +48,13 @@ export function shelfFromDatabase(row: ShelfRow): Shelf {
 }
 
 export async function fetchCellarInventory(client: NeonBrowserClient, cellarId: string): Promise<CellarState> {
-  const [shelfResult, wineResult, bottleResult, movementResult, reviewResult] = await Promise.all([
+  const [shelfResult, wineResult, bottleResult, movementResult, reviewResult, barcodeResult] = await Promise.all([
     client.from("shelves").select("*").eq("cellar_id", cellarId).order("created_at"),
     client.from("wines").select("*").eq("cellar_id", cellarId).order("created_at", { ascending: false }),
     client.from("bottles").select("id,wine_id,shelf_id,row_number,column_number,status").eq("cellar_id", cellarId),
     client.from("bottle_movements").select("*").eq("cellar_id", cellarId).order("created_at", { ascending: false }),
     client.from("bottle_reviews").select("*").eq("cellar_id", cellarId),
+    client.from("wine_barcodes").select("wine_id,ean13").eq("cellar_id", cellarId),
   ]);
 
   if (shelfResult.error) throw shelfResult.error;
@@ -61,6 +62,7 @@ export async function fetchCellarInventory(client: NeonBrowserClient, cellarId: 
   if (bottleResult.error) throw bottleResult.error;
   if (movementResult.error) throw movementResult.error;
   if (reviewResult.error) throw reviewResult.error;
+  if (barcodeResult.error) throw barcodeResult.error;
 
   const shelves: Shelf[] = ((shelfResult.data ?? []) as ShelfRow[]).map(shelfFromDatabase);
   const wines: Wine[] = ((wineResult.data ?? []) as WineRow[]).map((row) => ({
@@ -87,7 +89,8 @@ export async function fetchCellarInventory(client: NeonBrowserClient, cellarId: 
 
   const movements = (movementResult.data ?? []).map(m => ({ id: m.id as string, bottleId: m.bottle_id as string, wineId: wineByBottle.get(m.bottle_id) ?? "", type: m.movement_type as "move" | "swap" | "remove", fromShelfId: m.from_shelf_id as string, fromRow: m.from_row as number, fromColumn: m.from_column as number, toShelfId: m.to_shelf_id as string | null, toRow: m.to_row as number | null, toColumn: m.to_column as number | null, reason: m.reason as string | null, actorId: m.actor_id as string | null, createdAt: m.created_at as string }));
   const reviews = (reviewResult.data ?? []).map(r => ({ bottleId: r.bottle_id as string, wineId: wineByBottle.get(r.bottle_id) ?? "", rating: r.rating as number | null, comment: r.comment as string | null }));
-  return { shelves, wines, bottles, movements, reviews };
+  const barcodes = (barcodeResult.data ?? []).map(row => ({ wineId: row.wine_id as string, ean13: row.ean13 as string }));
+  return { shelves, wines, bottles, movements, reviews, barcodes };
 }
 
 /**

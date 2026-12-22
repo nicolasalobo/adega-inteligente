@@ -26,6 +26,8 @@ As rotas de busca exigem uma sessão ativa na adega e chamam a WineAPI pelo serv
 
 O cadastro aceita EAN-13 digitado ou lido pelo scanner `@zxing/browser`. A validação inclui o dígito verificador no cliente, no servidor e na migration. O scanner pede a câmera traseira quando disponível; requer HTTPS, mostra erros de permissão/dispositivo, cancela e libera os tracks de mídia ao fechar ou após uma leitura válida. O cadastro manual e a busca textual WineAPI existentes continuam disponíveis.
 
+Na busca da coleção, digite um EAN-13 completo ou use **Ler código** para ver as fichas às quais ele foi associado e abrir a localização de cada garrafa. Um código pode corresponder a mais de uma safra. A associação exige confirmação no cadastro e também funciona na demonstração local; ela não identifica automaticamente códigos que ainda não foram associados.
+
 O fluxo autenticado consulta primeiro associações da própria adega sob RLS, depois Open Food Facts, complementa pela WineAPI quando explicitamente habilitada, pode pesquisar a web quando o usuário autoriza e a integração foi habilitada, e só compara ambiguidades com OpenAI quando há chave, flag do servidor e consentimento por busca. A foto é alternativa separada e só é enviada depois de consentimento explícito. Provedores nunca escrevem no inventário; o usuário escolhe uma sugestão, revisa a ficha, informa quantidade e posições e confirma. A associação EAN-vinho e o lote são gravados na mesma transação. O EAN identifica o produto, não a safra. Candidatos e campos extraídos precisam de revisão.
 
 Novas variáveis (todas as integrações opcionais ficam desligadas por padrão):

@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { criterionLabel, positionKey, type Bottle, type CellarState, type Shelf, type Wine as WineRecord } from "@/lib/cellar";
 import { criterionNames } from "@/lib/shelf";
 import { bottlesOnShelf } from "@/lib/stats";
-import { matchesSearch } from "@/lib/wine";
+import { noFilters, wineMatchesFilters } from "@/lib/find";
 import { drinkingStatus, drinkingStatusLabels } from "@/lib/drinking-window";
 
 /** Mapa da prateleira ativa: abas das prateleiras, grid de posições e o painel de detalhes (`panel`). */
@@ -69,7 +69,7 @@ export function CellarMap({
                   const wine = bottle ? wineById.get(bottle.wineId) : undefined;
                   const status = wine && currentYear !== null ? drinkingStatus(wine, currentYear) : "sem_janela";
                   const urgent = status === "ultimo_ano" || status === "passou";
-                  const matches = !search || (wine ? matchesSearch(wine, search) : false);
+                  const matches = !search || (wine ? wineMatchesFilters(wine, { ...noFilters, query: search }, cellar.barcodes) : false);
                   const isSelected = selectedPosition === key;
                   return <button
                     key={key}

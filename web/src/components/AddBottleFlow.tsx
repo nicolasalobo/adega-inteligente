@@ -233,7 +233,8 @@ export function AddBottleFlow({
         <form onSubmit={submit}>
           <BarcodeIdentification
             client={neonClient}
-            canPersist={canIdentify}
+            canPersist={true}
+            canLookup={canIdentify}
             onAssociationChange={(association) => {
               setBarcodeAssociation(association);
               setConfirmBarcodeAssociation(false);

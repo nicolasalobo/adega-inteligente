@@ -1,6 +1,7 @@
-import type { Bottle, CellarState, Shelf, Wine } from "@/lib/cellar";
+import type { Bottle, CellarState, Shelf, Wine, WineBarcode } from "@/lib/cellar";
 import { positionKey } from "@/lib/cellar";
 import { matchesSearch, normalizeForSearch, splitGrapes } from "@/lib/wine";
+import { normalizeEan13 } from "@/lib/identification/ean13";
 
 /** Filtros da tela "Encontrar vinho". `country` e `grape` são chaves normalizadas (ver `normalizeForSearch`). */
 export type WineFilters = { query: string; country: string | null; grape: string | null };
@@ -16,17 +17,19 @@ export function formatBottleLocation(shelf: Shelf, bottle: Bottle) {
   return `${shelf.name} · Linha ${bottle.row} · Coluna ${bottle.column}`;
 }
 
-export function wineMatchesFilters(wine: Wine, filters: WineFilters) {
-  if (!matchesSearch(wine, filters.query)) return false;
+export function wineMatchesFilters(wine: Wine, filters: WineFilters, barcodes: WineBarcode[] = []) {
+  const ean13 = normalizeEan13(filters.query);
+  const matchesBarcode = ean13 !== null && barcodes.some((barcode) => barcode.wineId === wine.id && barcode.ean13 === ean13);
+  if (ean13 ? !matchesBarcode : !matchesSearch(wine, filters.query)) return false;
   if (filters.country && normalizeForSearch(wine.country) !== filters.country) return false;
   if (filters.grape && !splitGrapes(wine.grape).some((grape) => normalizeForSearch(grape) === filters.grape)) return false;
   return true;
 }
 
 /** Vinhos que passam na busca e nos filtros, em ordem alfabética. */
-export function findWines(wines: Wine[], filters: WineFilters) {
+export function findWines(wines: Wine[], filters: WineFilters, barcodes: WineBarcode[] = []) {
   return wines
-    .filter((wine) => wineMatchesFilters(wine, filters))
+    .filter((wine) => wineMatchesFilters(wine, filters, barcodes))
     .sort((first, second) => first.name.localeCompare(second.name, "pt-BR"));
 }
 
