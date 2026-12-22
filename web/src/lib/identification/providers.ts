@@ -8,6 +8,7 @@ import type {
 import type { ExistingWineAssociation, IdentificationProviders } from "@/lib/identification/service";
 import type { AuthenticatedNeonRequest } from "@/lib/neon/server-auth";
 import { wineApiCandidateMatchesQuery } from "@/lib/wineapi-relevance";
+import { normalizeEan13 } from "@/lib/identification/ean13";
 
 function serverFeatureEnabled(name: string) {
   return process.env[name]?.toLowerCase() === "true";
@@ -70,8 +71,28 @@ export const openFoodFactsLookup = async (ean13: string): Promise<OpenFoodFactsP
   });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Open Food Facts respondeu ${response.status}.`);
-  const payload = await response.json() as { status?: number; product?: OpenFoodFactsProduct };
-  return payload.status === 1 && payload.product ? payload.product : null;
+  const payload = await response.json() as { status?: number | string; product?: OpenFoodFactsProduct };
+  // A API v3 usa estados textuais; a v2 antiga usava 1/0.
+  if (payload.status === 0) return null;
+  if (payload.status !== 1 && payload.status !== "success" && payload.status !== "success_with_warnings") {
+    throw new Error("Open Food Facts não confirmou a consulta.");
+  }
+  if (!payload.product) throw new Error("Open Food Facts não retornou a ficha solicitada.");
+  if (typeof payload.product.code !== "string" || normalizeEan13(payload.product.code) !== ean13) {
+    throw new Error("Open Food Facts retornou um código diferente do solicitado.");
+  }
+  // Dados comunitários são externos e podem estar incompletos ou em formato inesperado.
+  const text = (value: unknown) => typeof value === "string" ? value.trim().slice(0, 500) : "";
+  return {
+    code: ean13,
+    product_name: text(payload.product.product_name),
+    brands: text(payload.product.brands),
+    categories: text(payload.product.categories),
+    quantity: text(payload.product.quantity),
+    product_type: text(payload.product.product_type),
+    origins: text(payload.product.origins),
+    manufacturing_places: text(payload.product.manufacturing_places),
+  };
 };
 
 export const wineApiSearch = async (query: string): Promise<WineApiWineCandidate[]> => {
