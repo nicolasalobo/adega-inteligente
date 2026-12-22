@@ -37,11 +37,13 @@ async function compressPhoto(file: File): Promise<string> {
 export function BarcodeIdentification({
   client,
   canPersist,
+  canLookup,
   onSelect,
   onAssociationChange,
 }: {
   client: NeonBrowserClient | null;
   canPersist: boolean;
+  canLookup: boolean;
   onSelect: (candidate: IdentificationCandidate) => void;
   onAssociationChange: (choice: AssociationChoice | null) => void;
 }) {
@@ -68,6 +70,7 @@ export function BarcodeIdentification({
   }
 
   async function lookupBarcode() {
+    if (!canLookup) { setMessage("Entre na sua conta para consultar catálogos; você pode associar o código manualmente nesta demonstração."); return; }
     if (!normalized) { setMessage("Informe um EAN-13 com dígito verificador válido."); return; }
     setLoading(true);
     setMessage("");
@@ -138,18 +141,18 @@ export function BarcodeIdentification({
   return (
     <section className="identification-panel" aria-label={features.photoIdentification ? "Identificação por código de barras ou foto" : "Identificação por código de barras"}>
       <div className="identification-heading"><Barcode size={16} /><div><strong>{features.photoIdentification ? "Identificar pelo código ou rótulo" : "Identificar pelo código de barras"}</strong><small>Catálogos fornecem candidatos; a revisão é sempre sua.</small></div></div>
-      {!canPersist && <p className="identification-note">Entre na sua conta Neon para consultar catálogos e associar um EAN. O cadastro manual continua disponível.</p>}
+      {!canLookup && <p className="identification-note">Na demonstração, você pode associar o código à ficha manualmente neste aparelho. Para consultar catálogos, entre na sua conta.</p>}
       <div className="ean-entry-row">
         <label className="field"><span>EAN-13</span><input inputMode="numeric" autoComplete="off" maxLength={17} value={input} disabled={loading} onChange={(event) => { const value = event.target.value; setInput(value); setResult(null); setSelectedCandidate(""); setMessage(""); onAssociationChange(manualBarcodeAssociation(value, canPersist)); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void lookupBarcode(); } }} placeholder="Ex.: 7892500022445" aria-invalid={invalid} /></label>
-        <button type="button" className="secondary-button" onClick={() => void lookupBarcode()} disabled={!canPersist || loading || !normalized}>
+        <button type="button" className="secondary-button" onClick={() => void lookupBarcode()} disabled={!canLookup || loading || !normalized}>
           {loading ? <LoaderCircle size={15} className="spin" /> : <Search size={15} />} Consultar
         </button>
         <button type="button" className="secondary-button scanner-open-button" onClick={() => setScannerOpen(true)} disabled={loading} aria-label="Abrir câmera para ler o código"><Camera size={15} /> Escanear</button>
       </div>
       {invalid && <p className="identification-warning" role="alert">EAN-13 inválido. Confira os 13 dígitos e o checksum.</p>}
-      {normalized && canPersist && <label className="optional-provider"><input type="checkbox" checked={allowWineApi} onChange={(event) => setAllowWineApi(event.target.checked)} /> Permitir complemento WineAPI nesta busca, se habilitado no servidor.</label>}
-      {normalized && canPersist && <label className="optional-provider"><input type="checkbox" checked={allowWebSearch} onChange={(event) => setAllowWebSearch(event.target.checked)} /> Permitir pesquisa na web nesta busca, se habilitada no servidor; pode ter custo.</label>}
-      {normalized && canPersist && <label className="optional-provider"><input type="checkbox" checked={allowAiResolution} onChange={(event) => setAllowAiResolution(event.target.checked)} /> Permitir que a IA compare candidatos, se habilitada no servidor; pode ter custo.</label>}
+      {normalized && canLookup && <label className="optional-provider"><input type="checkbox" checked={allowWineApi} onChange={(event) => setAllowWineApi(event.target.checked)} /> Permitir complemento WineAPI nesta busca, se habilitado no servidor.</label>}
+      {normalized && canLookup && <label className="optional-provider"><input type="checkbox" checked={allowWebSearch} onChange={(event) => setAllowWebSearch(event.target.checked)} /> Permitir pesquisa na web nesta busca, se habilitada no servidor; pode ter custo.</label>}
+      {normalized && canLookup && <label className="optional-provider"><input type="checkbox" checked={allowAiResolution} onChange={(event) => setAllowAiResolution(event.target.checked)} /> Permitir que a IA compare candidatos, se habilitada no servidor; pode ter custo.</label>}
       {message && <p className="identification-message" role="status">{message}</p>}
       {result && <div className="identification-results">
         {result.candidates.map((candidate) => <article key={candidate.id} className={`identification-candidate ${selectedCandidate === candidate.id ? "selected" : ""}`}>
@@ -176,13 +179,13 @@ export function BarcodeIdentification({
       {features.photoIdentification && <details className="photo-identification">
         <summary><Camera size={14} /> Alternativa: ler uma foto do rótulo</summary>
         <p>A fotografia só será enviada à OpenAI depois de selecionar o arquivo e confirmar abaixo. A análise não cadastra dados sozinha.</p>
-        <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={onPhotoChange} disabled={!canPersist || loading} aria-label="Selecionar foto do rótulo" />
+        <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={onPhotoChange} disabled={!canLookup || loading} aria-label="Selecionar foto do rótulo" />
         <label className="optional-provider"><input type="checkbox" checked={allowPhotoAi} onChange={(event) => setAllowPhotoAi(event.target.checked)} /> Autorizo enviar esta foto à OpenAI. A chamada pode ter custo e os dados retornados exigem revisão.</label>
-        <button type="button" className="secondary-button" disabled={!canPersist || loading || !photoFile || !allowPhotoAi} onClick={() => void analyzePhoto()}>
+        <button type="button" className="secondary-button" disabled={!canLookup || loading || !photoFile || !allowPhotoAi} onClick={() => void analyzePhoto()}>
           {loading ? <LoaderCircle size={14} className="spin" /> : <Sparkles size={14} />} Analisar fotografia
         </button>
       </details>}
-      {scannerOpen && <BarcodeScanner onCancel={() => setScannerOpen(false)} onDetected={(ean13) => { setInput(ean13); setScannerOpen(false); setResult(null); setSelectedCandidate(""); onAssociationChange(manualBarcodeAssociation(ean13, canPersist)); setMessage(canPersist ? "Código lido. Consulte as fontes ou preencha a ficha e confirme o código." : "Código lido. Entre na sua conta Neon para consultar fontes e associar o EAN."); }} />}
+      {scannerOpen && <BarcodeScanner onCancel={() => setScannerOpen(false)} onDetected={(ean13) => { setInput(ean13); setScannerOpen(false); setResult(null); setSelectedCandidate(""); onAssociationChange(manualBarcodeAssociation(ean13, canPersist)); setMessage(canLookup ? "Código lido. Consulte as fontes ou preencha a ficha e confirme o código." : "Código lido. Preencha a ficha e confirme a associação neste aparelho."); }} />}
     </section>
   );
 }

@@ -37,12 +37,14 @@ export type Bottle = {
 
 export type Movement = { id: string; bottleId: string; wineId: string; type: "move" | "swap" | "remove"; fromShelfId: string; fromRow: number; fromColumn: number; toShelfId: string | null; toRow: number | null; toColumn: number | null; reason: string | null; actorId: string | null; createdAt: string };
 export type Review = { bottleId: string; wineId: string; rating: number | null; comment: string | null };
+export type WineBarcode = { wineId: string; ean13: string };
 export type CellarState = {
   movements?: Movement[];
   reviews?: Review[];
   shelves: Shelf[];
   wines: Wine[];
   bottles: Bottle[];
+  barcodes?: WineBarcode[];
 };
 
 export const STORAGE_KEY = "adega-inteligente:local-prototype:v1";

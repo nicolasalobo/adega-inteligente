@@ -103,6 +103,7 @@ try {
   await modal.getByLabel("Beber até").fill("2020");
   assert.equal(await submitButton.isDisabled(), true, "janela invertida não pode avançar");
   await modal.getByLabel("Beber a partir de").fill("2019");
+  await modal.getByRole("checkbox", { name: /ao salvar, associar o EAN-13 7892500022445/ }).check();
   if (await submitButton.isDisabled()) {
     const selectedCount = await modal.locator("button.picker-cell[aria-pressed=true]").count();
     const shortage = await modal.locator(".picker-shortage").allInnerTexts();
@@ -131,6 +132,10 @@ try {
   await confirmDuplicate.click();
   await repeatReview.waitFor({ state: "hidden" });
   await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByLabel("Buscar vinho na adega").fill("7892500022445");
+  await page.getByText("Vinho de regressão local", { exact: true }).waitFor();
+  assert.equal(await page.locator("article.wine-list-row").count(), 1, "a associação confirmada deve persistir e permitir busca local pelo código");
+  await page.getByLabel("Buscar vinho na adega").fill("");
   await page.getByRole("button", { name: /Prontos para beber/ }).click();
   await page.getByText("Vinho de regressão local", { exact: true }).waitFor({ state: "visible" });
   await page.getByText("Janela encerrada", { exact: true }).waitFor({ state: "visible" });

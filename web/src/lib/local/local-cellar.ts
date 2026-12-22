@@ -1,4 +1,5 @@
 import type { Bottle, CellarState, Movement, Shelf, Wine } from "@/lib/cellar";
+import type { BarcodeAssociation } from "@/lib/cellar-repository";
 import type { MoveTarget } from "@/lib/move";
 import type { PositionDraft } from "@/lib/shelf";
 import { cleanWineDraft, findDuplicateWine, type WineDraft } from "@/lib/wine";
@@ -15,7 +16,7 @@ export const defaultLocalContext: LocalContext = {
 };
 
 /** Adiciona garrafas; reaproveita a ficha se já existir o mesmo vinho. */
-export function addBottlesLocally(state: CellarState, draft: WineDraft, shelf: Shelf, positions: PositionDraft[], context = defaultLocalContext): CellarState {
+export function addBottlesLocally(state: CellarState, draft: WineDraft, shelf: Shelf, positions: PositionDraft[], context = defaultLocalContext, barcode?: BarcodeAssociation | null): CellarState {
   const existingWine = findDuplicateWine(state.wines, draft);
   const wine: Wine = existingWine ?? { id: context.newId(), ...cleanWineDraft(draft) };
   const newBottles: Bottle[] = positions.map((position) => ({
@@ -29,6 +30,7 @@ export function addBottlesLocally(state: CellarState, draft: WineDraft, shelf: S
     ...state,
     wines: existingWine ? state.wines : [...state.wines, wine],
     bottles: [...state.bottles, ...newBottles],
+    ...(barcode ? { barcodes: [...(state.barcodes ?? []).filter((item) => item.wineId !== wine.id || item.ean13 !== barcode.ean13), { wineId: wine.id, ean13: barcode.ean13 }] } : {}),
   };
 }
 

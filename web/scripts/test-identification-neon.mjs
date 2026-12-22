@@ -245,6 +245,13 @@ async function main() {
   await page.getByLabel("Senha").fill(accountA.password);
   await page.getByRole("button", { name: "Entrar na adega", exact: true }).click();
   await page.getByRole("button", { name: "Registrar vinho" }).waitFor();
+  await page.getByLabel("Buscar vinho na adega").fill("7892500022445");
+  await page.getByRole("status").filter({ hasText: "Busca por código na sua adega" }).waitFor();
+  assert.equal(await page.locator("article.wine-list-row").count(), 2, "as duas safras associadas devem aparecer na busca da coleção");
+  await page.getByRole("button", { name: "Abrir no mapa: Adega principal · Linha 1 · Coluna 1" }).click();
+  assert.match(await page.locator(".shelf-cell.selected").getAttribute("aria-label"), /Panul Carménère Neon 2020/);
+  assert.equal(await page.locator(".shelf-cell.selected.dimmed").count(), 0, "a garrafa encontrada pelo EAN não deve ficar apagada no mapa");
+  await page.getByLabel("Buscar vinho na adega").fill("");
   await page.getByRole("button", { name: "Registrar vinho" }).click();
   await page.getByLabel("EAN-13").fill("7892500022445");
   await page.getByRole("button", { name: "Consultar", exact: true }).click();

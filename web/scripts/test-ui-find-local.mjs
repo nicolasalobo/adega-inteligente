@@ -30,6 +30,28 @@ try {
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     const page = await browser.newPage({ viewport });
     await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => localStorage.getItem("adega-inteligente:local-prototype:v1") !== null);
+    await page.evaluate(() => {
+      const key = "adega-inteligente:local-prototype:v1";
+      const state = JSON.parse(localStorage.getItem(key));
+      state.barcodes = [{ wineId: "wine-pinot-noir", ean13: "7892500022445" }];
+      localStorage.setItem(key, JSON.stringify(state));
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const scannerButton = page.getByRole("button", { name: "Ler código para encontrar vinho" });
+    if (viewport.width === 390) {
+      const dimensions = await scannerButton.evaluate((button) => ({ width: button.getBoundingClientRect().width, height: button.getBoundingClientRect().height, font: parseFloat(getComputedStyle(button).fontSize) }));
+      assert.ok(dimensions.width >= 44 && dimensions.height >= 44 && dimensions.font >= 12, "leitor precisa ser acessível no celular");
+    }
+    await scannerButton.click();
+    await page.getByRole("dialog", { name: "Scanner de código de barras" }).getByRole("button", { name: "Cancelar scanner" }).click();
+    await page.getByLabel("Buscar vinho na adega").fill("7892500022445");
+    await page.getByRole("status").filter({ hasText: "Busca por código na sua adega" }).waitFor();
+    assert.equal(await page.locator("article.wine-list-row").count(), 1, "EAN deve encontrar a ficha associada");
+    await page.getByText("Pinot Noir", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Abrir no mapa: Brancos & especiais · Linha 1 · Coluna 2" }).click();
+    assert.equal(await page.locator(".shelf-cell.selected.dimmed").count(), 0, "vinho encontrado por EAN permanece destacado no mapa");
+    await page.getByLabel("Buscar vinho na adega").fill("");
     let taps = 0;
 
     await page.getByRole("button", { name: "Meus vinhos" }).click(); taps += 1;

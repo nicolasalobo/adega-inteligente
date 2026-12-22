@@ -27,6 +27,15 @@ test("filtros de país e uva combinam com a busca", () => {
   assert.deepEqual(findWines(wines, noFilters).map((w) => w.name), ["Bordeaux", "Corte", "Malbec Reserva"]);
 });
 
+test("EAN encontra todas as fichas associadas, respeita filtros e não confunde texto com código", () => {
+  const wines = [wine({ id: "a", name: "Primeiro", country: "Brasil" }), wine({ id: "b", name: "Segundo", country: "França" }), wine({ id: "c", name: "7892500022445" })];
+  const barcodes = [{ wineId: "a", ean13: "7892500022445" }, { wineId: "b", ean13: "7892500022445" }];
+  assert.deepEqual(findWines(wines, { ...noFilters, query: "789-2500022445" }, barcodes).map((w) => w.id), ["a", "b"]);
+  assert.deepEqual(findWines(wines, { ...noFilters, query: "7892500022445", country: "brasil" }, barcodes).map((w) => w.id), ["a"]);
+  assert.deepEqual(findWines(wines, { ...noFilters, query: "7892500022446" }, barcodes).map((w) => w.id), []);
+  assert.deepEqual(findWines(wines, { ...noFilters, query: "Segundo" }, barcodes).map((w) => w.id), ["b"]);
+});
+
 test("opções de filtro vêm só das garrafas na adega, somando 'frança' e 'França'", () => {
   const state = cellar({
     wines: [

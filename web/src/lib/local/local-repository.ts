@@ -14,8 +14,8 @@ import {
 /** Demonstração local: os dados ficam no estado do React e são salvos no localStorage pelo `useCellar`. */
 export function createLocalRepository(context = defaultLocalContext): CellarRepository {
   return {
-    async addBottles(draft, shelf, positions) {
-      return (current) => addBottlesLocally(current, draft, shelf, positions, context);
+    async addBottles(draft, shelf, positions, barcode) {
+      return (current) => addBottlesLocally(current, draft, shelf, positions, context, barcode);
     },
     async addShelf(input) {
       const shelf = { ...input, id: context.newId() };
