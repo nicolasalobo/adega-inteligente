@@ -35,5 +35,20 @@ export async function searchElid(query: string) {
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error(`ELID respondeu ${response.status}.`);
-  return elidCandidates(await response.json(), query);
+  const matches = elidCandidates(await response.json(), query);
+  if (matches.length) return matches;
+
+  // O resolvedor pode errar mesmo com produto no catálogo. Tente uma busca
+  // textual limitada e exija novamente todos os termos antes de mostrar algo.
+  const terms = words(query).filter((term) => term.length >= 2 && !ignored.has(term) && !/^\d+$/.test(term));
+  if (terms.length < 2) return [];
+  const url = new URL("https://elid.wine/api/v1/wines");
+  url.searchParams.set("q", terms[0]);
+  url.searchParams.set("limit", "50");
+  const searchResponse = await fetch(url, {
+    headers: { Accept: "application/json", "User-Agent": "AdegaInteligente/1.0 (+https://github.com/nicolasalobo/adega-inteligente)" },
+    cache: "no-store", signal: AbortSignal.timeout(8000),
+  });
+  if (!searchResponse.ok) throw new Error(`ELID respondeu ${searchResponse.status}.`);
+  return elidCandidates(await searchResponse.json(), query);
 }

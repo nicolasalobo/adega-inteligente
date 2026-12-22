@@ -16,6 +16,19 @@ test("catálogo aberto rejeita sugestões sem todos os termos e nunca inventa sa
   assert.deepEqual(elidCandidates({ data: "malformed" }, "quara"), []);
 });
 
+test("busca textual recupera rótulo quando o resolvedor sugere vinho sem relação", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async (input) => String(input).includes("/match")
+      ? Response.json({ data: [{ elid: "FR-MDC-CAEN01", display_name: "Chateau Carmenere", producer_name: "Carmenere" }] })
+      : Response.json({ data: [{ elid: "CL-COV-MERC07", display_name: "Marchigue, Panul Gran Reserva Carménère", producer_name: "Marchigue", wine: "Panul Gran Reserva Carménère" }] });
+    const result = await searchElid("Panul Carmenere");
+    assert.equal(result.length, 1);
+    assert.equal(result[0].id, "elid:CL-COV-MERC07");
+    assert.equal(result[0].vintage, null);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("adaptador consulta o catálogo com identificação e trata falha sem retornar candidatos", async () => {
   const originalFetch = globalThis.fetch;
   try {
