@@ -3,17 +3,19 @@
 import { Check, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { Wine } from "@/lib/cellar";
+import { DrinkingWindowFields } from "@/components/DrinkingWindowFields";
+import { validateDrinkingWindow } from "@/lib/drinking-window";
 import { isValidVintage, type WineDraft } from "@/lib/wine";
 
 export function WineEditor({ wine, onClose, onSave }: { wine: Wine; onClose: () => void; onSave: (draft: WineDraft) => Promise<void> }) {
-  const [draft, setDraft] = useState<WineDraft>({ name: wine.name, producer: wine.producer, vintage: wine.vintage, country: wine.country, region: wine.region, grape: wine.grape, customValue: wine.customValue ?? "" });
+  const [draft, setDraft] = useState<WineDraft>({ name: wine.name, producer: wine.producer, vintage: wine.vintage, country: wine.country, region: wine.region, grape: wine.grape, customValue: wine.customValue ?? "", drinkFromYear: wine.drinkFromYear ?? null, drinkUntilYear: wine.drinkUntilYear ?? null });
   const [unknownVintage, setUnknownVintage] = useState(!wine.vintage);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const validVintage = unknownVintage ? !draft.vintage.trim() : isValidVintage(draft.vintage);
-  const canSave = Boolean(draft.name.trim() && draft.producer.trim() && validVintage);
+  const canSave = Boolean(draft.name.trim() && draft.producer.trim() && validVintage && !validateDrinkingWindow(draft));
 
-  function update(field: keyof WineDraft, value: string) {
+  function update(field: Exclude<keyof WineDraft, "drinkFromYear" | "drinkUntilYear">, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
     if (field === "vintage") setUnknownVintage(false);
     setError("");
@@ -44,6 +46,7 @@ export function WineEditor({ wine, onClose, onSave }: { wine: Wine; onClose: () 
           <label className="field"><span>Uva(s)</span><input value={draft.grape} onChange={(event) => update("grape", event.target.value)} /></label>
           <label className="field full"><span>Categoria personalizada</span><input value={draft.customValue ?? ""} onChange={(event) => update("customValue", event.target.value)} /></label>
         </div>
+        <DrinkingWindowFields value={draft} onChange={(field, year) => { setDraft((current) => ({ ...current, [field]: year })); setError(""); }} />
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="modal-actions"><button type="button" className="text-button" onClick={onClose} disabled={saving}>Cancelar</button><button className="primary-button" disabled={!canSave || saving}>{saving ? "Salvando…" : <><Check size={16} /> Salvar ficha</>}</button></div>
       </form>

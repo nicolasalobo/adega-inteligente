@@ -3,6 +3,8 @@
 import { ArrowDownRight, Check, Leaf, LoaderCircle, Plus, Search, X } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { BarcodeIdentification } from "@/components/BarcodeIdentification";
+import { DrinkingWindowFields } from "@/components/DrinkingWindowFields";
+import { validateDrinkingWindow } from "@/lib/drinking-window";
 import { criterionLabel, type Bottle, type Shelf, type Wine } from "@/lib/cellar";
 import type { BarcodeAssociation } from "@/lib/cellar-repository";
 import type { IdentificationCandidate } from "@/lib/identification/contracts";
@@ -83,9 +85,9 @@ export function AddBottleFlow({
 
   const duplicateWine = Boolean(duplicateMatch);
   const vintageReady = vintageUnknown ? !draft.vintage.trim() && !isRuleField(shelf, "vintage") : vintageConfirmed && isValidVintage(draft.vintage);
-  const canSave = Boolean(draft.name.trim() && draft.producer.trim() && vintageReady && visibleSelectedKeys.length === quantity);
+  const canSave = Boolean(draft.name.trim() && draft.producer.trim() && vintageReady && !validateDrinkingWindow(draft) && visibleSelectedKeys.length === quantity);
 
-  function updateDraft(field: keyof WineDraft, value: string) {
+  function updateDraft(field: Exclude<keyof WineDraft, "drinkFromYear" | "drinkUntilYear">, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
     if (field === "name" || field === "producer" || field === "vintage") {
       setConfirmBarcodeAssociation(false);
@@ -167,6 +169,8 @@ export function AddBottleFlow({
       setError("Informe uma safra válida e confirmada ou marque que não sabe / não há safra.");
       return;
     }
+    const windowError = validateDrinkingWindow(draft);
+    if (windowError) { setError(windowError); return; }
     if (visibleSelectedKeys.length !== quantity) {
       setError(`Escolha ${quantity} ${quantity === 1 ? "posição livre" : "posições livres"} para continuar.`);
       return;
@@ -203,6 +207,8 @@ export function AddBottleFlow({
       ["Nome", reviewedWine.name], ["Produtor", reviewedWine.producer],
       ["Safra", reviewedWine.vintage || "Sem safra / não sei"], ["País", reviewedWine.country],
       ["Região", reviewedWine.region], ["Uva(s)", reviewedWine.grape],
+      ["Beber a partir de", reviewedWine.drinkFromYear == null ? "" : String(reviewedWine.drinkFromYear)],
+      ["Beber até", reviewedWine.drinkUntilYear == null ? "" : String(reviewedWine.drinkUntilYear)],
       ...(shelf.rule?.criterion === "custom" ? [["Categoria", reviewedWine.customValue ?? ""] as [string, string]] : []),
       ...(barcodeAssociation && confirmBarcodeAssociation ? [["Código de barras", barcodeAssociation.ean13] as [string, string]] : []),
     ];
@@ -290,6 +296,8 @@ export function AddBottleFlow({
             <label className="field"><span>Prateleira</span><select value={shelfId} onChange={(event) => { const nextShelf = shelves.find((item) => item.id === event.target.value); setShelfId(event.target.value); setSelectedKeys([]); if (isRuleField(nextShelf, "vintage")) setVintageUnknown(false); }}>{shelves.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label className="field"><span>Quantidade</span><input type="number" min={1} max={shelf ? shelf.rows * shelf.columns : 1} step={1} value={quantity} onChange={(event) => setQuantity(Math.max(1, Math.floor(Number(event.target.value) || 1)))} /></label>
           </div>
+
+          <DrinkingWindowFields value={draft} onChange={(field, year) => { setDraft((current) => ({ ...current, [field]: year })); setError(""); }} />
 
           {barcodeAssociation && <label className="barcode-association-confirm"><input type="checkbox" checked={confirmBarcodeAssociation} onChange={(event) => setConfirmBarcodeAssociation(event.target.checked)} /> Conferi no rótulo: ao salvar, associar o EAN-13 {barcodeAssociation.ean13} a esta ficha.</label>}
 

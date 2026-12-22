@@ -25,8 +25,15 @@ export function createNeonRepository(client: NeonBrowserClient, cellarId: string
     return () => inventory;
   }
 
+  async function requireDrinkingWindowSupport() {
+    const { data, error } = await client.rpc("supports_drinking_window");
+    if (error && error.code !== "PGRST202" && error.code !== "42883") throw new Error("Não foi possível confirmar a disponibilidade da janela de consumo. Tente novamente.");
+    if (error || data !== true) throw new Error("A janela de consumo ainda não está disponível nesta conta. A atualização do banco está pendente.");
+  }
+
   return {
     async addBottles(draft, shelf, positions, barcode) {
+      if (draft.drinkFromYear != null || draft.drinkUntilYear != null) await requireDrinkingWindowSupport();
       const rpc = barcode ? "register_wine_bottles_with_barcode" : "register_wine_bottles";
       const { error } = await client.rpc(rpc, {
         p_cellar_id: cellarId,
@@ -62,6 +69,7 @@ export function createNeonRepository(client: NeonBrowserClient, cellarId: string
     },
 
     async updateWine(wineId, draft) {
+      await requireDrinkingWindowSupport();
       const { error } = await client.rpc("update_wine_details", { p_cellar_id: cellarId, p_wine_id: wineId, p_wine: wineRpcPayload(draft) });
       if (error) {
         if (error.code === "23505") throw new Error("Já existe outra ficha com este nome, produtor e safra.");

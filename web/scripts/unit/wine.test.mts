@@ -38,7 +38,7 @@ test("uvas são separadas por vírgula, ponto e vírgula ou barra", () => {
 
 test("payload da RPC limpa textos e envia uvas como lista", () => {
   const payload = wineRpcPayload({ ...blankWine, name: "  Corte  da Casa ", producer: "Adega", grape: "Aragonez, Alicante Bouschet", customValue: undefined });
-  assert.deepEqual(payload, { name: "Corte da Casa", producer: "Adega", vintage: "", country: "", region: "", grapes: ["Aragonez", "Alicante Bouschet"], custom_value: "" });
+  assert.deepEqual(payload, { name: "Corte da Casa", producer: "Adega", vintage: "", country: "", region: "", grapes: ["Aragonez", "Alicante Bouschet"], custom_value: "", drink_from_year: null, drink_until_year: null });
 });
 
 test("ficha limpa mantém todos os campos e trata customValue ausente", () => {

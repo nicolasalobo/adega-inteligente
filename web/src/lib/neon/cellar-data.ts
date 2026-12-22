@@ -21,6 +21,8 @@ type WineRow = {
   region: string | null;
   grapes: string[];
   custom_value: string | null;
+  drink_from_year?: number | null;
+  drink_until_year?: number | null;
 };
 
 type BottleRow = {
@@ -70,6 +72,8 @@ export async function fetchCellarInventory(client: NeonBrowserClient, cellarId: 
     region: row.region ?? "",
     grape: (row.grapes ?? []).join(", "),
     customValue: row.custom_value ?? "",
+    drinkFromYear: row.drink_from_year ?? null,
+    drinkUntilYear: row.drink_until_year ?? null,
   }));
   const allBottles = (bottleResult.data ?? []) as BottleRow[];
   const wineByBottle = new Map(allBottles.map(b => [b.id, b.wine_id]));

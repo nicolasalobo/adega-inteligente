@@ -10,6 +10,8 @@ export type Wine = {
   region: string;
   grape: string;
   customValue?: string;
+  drinkFromYear?: number | null;
+  drinkUntilYear?: number | null;
 };
 
 export type Shelf = {

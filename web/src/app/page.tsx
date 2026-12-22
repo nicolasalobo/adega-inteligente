@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Grid2X2, Pencil, Plus, Search, Settings2, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AddBottleFlow } from "@/components/AddBottleFlow";
 import { AppSidebar, type View } from "@/components/AppSidebar";
 import { AuthScreen } from "@/components/AuthScreen";
@@ -18,17 +18,28 @@ import { useCellar } from "@/hooks/useCellar";
 import { positionKey, type Bottle, type CellarState, type Shelf, type Wine } from "@/lib/cellar";
 import type { BarcodeAssociation, ShelfInput } from "@/lib/cellar-repository";
 import { filterOptions, findWines, type BottleLocation } from "@/lib/find";
+import { urgentDrinkingWineCount, winesReadyToDrink } from "@/lib/drinking-window";
 import { moveDestinationText, planMove } from "@/lib/move";
 import type { PositionDraft } from "@/lib/shelf";
 import { cellarStats, formatAverageRating, MAX_REMOVAL_REASON_LENGTH } from "@/lib/stats";
 import type { WineDraft } from "@/lib/wine";
 
+function subscribeToYearChange(notify: () => void) {
+  const timer = window.setInterval(notify, 60 * 60 * 1000);
+  document.addEventListener("visibilitychange", notify);
+  return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", notify); };
+}
+const currentBrowserYear = () => new Date().getFullYear();
+const noServerYear = () => null;
+
 export default function Home() {
+  const currentYear = useSyncExternalStore(subscribeToYearChange, currentBrowserYear, noServerYear);
   const [view, setView] = useState<View>("map");
   const [activeShelfId, setActiveShelfId] = useState("shelf-main");
   const [search, setSearch] = useState("");
   const [countryFilter, setCountryFilter] = useState<string | null>(null);
   const [grapeFilter, setGrapeFilter] = useState<string | null>(null);
+  const [readyOnly, setReadyOnly] = useState(false);
   const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
   const [showAddBottle, setShowAddBottle] = useState(false);
   const [preferredPositionKey, setPreferredPositionKey] = useState<string | null>(null);
@@ -84,7 +95,11 @@ export default function Home() {
   const selectedBottle = selectedPosition ? bottleByPosition.get(selectedPosition) : undefined;
   const selectedWine = selectedBottle ? wineById.get(selectedBottle.wineId) : undefined;
   const averageLabel = (wineId: string) => formatAverageRating(cellar.reviews ?? [], wineId);
-  const displayedWines = findWines(cellar.wines, { query: search, country: countryFilter, grape: grapeFilter });
+  const readyWines = currentYear === null ? [] : winesReadyToDrink(cellar.wines, cellar.bottles, currentYear);
+  const readyOrder = new Map(readyWines.map((wine, index) => [wine.id, index]));
+  const urgentCount = currentYear === null ? 0 : urgentDrinkingWineCount(cellar.wines, cellar.bottles, currentYear);
+  const matchingWines = findWines(cellar.wines, { query: search, country: countryFilter, grape: grapeFilter });
+  const displayedWines = readyOnly ? matchingWines.filter((wine) => readyOrder.has(wine.id)).sort((a, b) => readyOrder.get(a.id)! - readyOrder.get(b.id)!) : matchingWines;
   const filters = useMemo(() => filterOptions(cellar), [cellar]);
 
   async function addBottles(draft: WineDraft, shelf: Shelf, positions: PositionDraft[], barcode?: BarcodeAssociation | null) {
@@ -197,6 +212,10 @@ export default function Home() {
     setSelectedPosition(null);
   }
 
+  function showReadyWines() {
+    setSearch(""); setCountryFilter(null); setGrapeFilter(null); setReadyOnly(true); setView("wines");
+  }
+
   if (dataMode === "checking" || (dataMode === "local" && !store.hydrated)) return <ConnectionStateScreen title="Abrindo sua adega" message="Estamos carregando suas prateleiras." />;
   if (dataMode === "signed-out" && neonClient) {
     return <AuthScreen client={neonClient} onAuthenticated={(user) => store.loadRemoteCellar(neonClient, user)} />;
@@ -211,7 +230,7 @@ export default function Home() {
         view={view}
         activeShelfId={activeShelfId}
         isRemote={isRemote}
-        onSelectView={setView}
+        onSelectView={(nextView) => { setReadyOnly(false); setView(nextView); }}
         onSelectShelf={(shelfId) => { selectShelf(shelfId); setView("map"); }}
         onAddShelf={() => setShowAddShelf(true)}
         onResetExample={resetExample}
@@ -237,12 +256,14 @@ export default function Home() {
           </section>
 
           <CellarStatsRow stats={stats} />
+          <div className="drinking-shortcuts"><button type="button" onClick={showReadyWines}>Prontos para beber <span>{readyWines.length}</span></button>{readyOnly && <button type="button" onClick={() => setReadyOnly(false)}>Ver todos os vinhos</button>}</div>
+          {urgentCount > 0 && <button type="button" className="drinking-warning" onClick={showReadyWines}>{urgentCount} {urgentCount === 1 ? "vinho está" : "vinhos estão"} no último ano ou após a janela de consumo. Ver vinhos</button>}
 
           <section className="workspace-card">
             <div className="workspace-toolbar">
               <div className="section-title-wrap">
                 <div className="section-icon"><Grid2X2 size={18} /></div>
-                <div><h2>{view === "map" ? "Mapa de posições" : view === "history" ? "Movimentações" : "Encontrar vinho"}</h2><p>{view === "map" ? "Escolha uma prateleira para ver cada garrafa." : view === "history" ? "Movimentos e retiradas registrados." : `${displayedWines.length} ${displayedWines.length === 1 ? "rótulo encontrado" : "rótulos encontrados"}. Toque em uma localização para ver no mapa.`}</p></div>
+                <div><h2>{view === "map" ? "Mapa de posições" : view === "history" ? "Movimentações" : readyOnly ? "Prontos para beber" : "Encontrar vinho"}</h2><p>{view === "map" ? "Escolha uma prateleira para ver cada garrafa." : view === "history" ? "Movimentos e retiradas registrados." : `${displayedWines.length} ${displayedWines.length === 1 ? "rótulo encontrado" : "rótulos encontrados"}. Toque em uma localização para ver no mapa.`}</p></div>
               </div>
               <div className="toolbar-actions">
                 <label className="search-box">
@@ -266,6 +287,7 @@ export default function Home() {
                 wineById={wineById}
                 search={search}
                 selectedPosition={selectedPosition}
+                currentYear={currentYear}
                 onSelectShelf={selectShelf}
                 onSelectPosition={(key) => {
                   setSelectedPosition(key);
@@ -280,6 +302,7 @@ export default function Home() {
                   wine={selectedWine}
                   averageLabel={selectedWine ? averageLabel(selectedWine.id) : ""}
                   isRemote={isRemote}
+                  currentYear={currentYear}
                   onClose={() => setSelectedPosition(null)}
                   onReview={setReviewingBottle}
                   onEditWine={setEditingWine}
@@ -304,6 +327,7 @@ export default function Home() {
                 onOpenLocation={openLocation}
                 onAddWine={() => openBottleModal()}
                 onEditWine={setEditingWine}
+                currentYear={currentYear}
               />
             )}
           </section>

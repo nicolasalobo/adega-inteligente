@@ -6,6 +6,7 @@ import { criterionLabel, positionKey, type Bottle, type CellarState, type Shelf,
 import { criterionNames } from "@/lib/shelf";
 import { bottlesOnShelf } from "@/lib/stats";
 import { matchesSearch } from "@/lib/wine";
+import { drinkingStatus, drinkingStatusLabels } from "@/lib/drinking-window";
 
 /** Mapa da prateleira ativa: abas das prateleiras, grid de posições e o painel de detalhes (`panel`). */
 export function CellarMap({
@@ -18,6 +19,7 @@ export function CellarMap({
   onSelectShelf,
   onSelectPosition,
   panel,
+  currentYear,
 }: {
   cellar: CellarState;
   shelf: Shelf;
@@ -28,6 +30,7 @@ export function CellarMap({
   onSelectShelf: (shelfId: string) => void;
   onSelectPosition: (positionKey: string) => void;
   panel: ReactNode;
+  currentYear: number | null;
 }) {
   const shelfBottleCount = bottlesOnShelf(cellar.bottles, shelf.id).length;
   return (
@@ -64,17 +67,20 @@ export function CellarMap({
                   const key = positionKey(shelf.id, row, column);
                   const bottle = bottleByPosition.get(key);
                   const wine = bottle ? wineById.get(bottle.wineId) : undefined;
+                  const status = wine && currentYear !== null ? drinkingStatus(wine, currentYear) : "sem_janela";
+                  const urgent = status === "ultimo_ano" || status === "passou";
                   const matches = !search || (wine ? matchesSearch(wine, search) : false);
                   const isSelected = selectedPosition === key;
                   return <button
                     key={key}
                     data-position-key={key}
                     className={`shelf-cell ${bottle ? "occupied" : "empty"} ${isSelected ? "selected" : ""} ${search && !matches ? "dimmed" : ""}`}
-                    aria-label={`${shelf.name}, linha ${row}, coluna ${column}${wine ? `, ${wine.name} de ${wine.producer}` : ", posição livre"}`}
+                    aria-label={`${shelf.name}, linha ${row}, coluna ${column}${wine ? `, ${wine.name} de ${wine.producer}${urgent ? `, ${drinkingStatusLabels[status]}` : ""}` : ", posição livre"}`}
                     title={wine ? `${wine.name} · ${wine.producer} · L${row} C${column}` : `Livre · L${row} C${column}`}
                     onClick={() => onSelectPosition(key)}
                   >
                     {bottle ? <span className="cell-bottle"><Wine size={15} strokeWidth={1.8} /></span> : <span className="cell-empty-mark" />}
+                    {urgent && <span className="cell-window-alert" aria-hidden="true">!</span>}
                     <span className="cell-index">{String(column).padStart(2, "0")}</span>
                   </button>;
                 })}

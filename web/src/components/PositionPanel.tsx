@@ -2,6 +2,7 @@
 
 import { BottleWine, Grid2X2, Plus, Wine, X } from "lucide-react";
 import type { Bottle, Shelf, Wine as WineRecord } from "@/lib/cellar";
+import { drinkingStatus, drinkingStatusLabels } from "@/lib/drinking-window";
 
 /** Painel ao lado do mapa: detalhes da posição escolhida (garrafa ou espaço livre). */
 export function PositionPanel({
@@ -17,6 +18,7 @@ export function PositionPanel({
   onMove,
   onRemove,
   onAddHere,
+  currentYear,
 }: {
   shelf: Shelf;
   selectedPosition: string | null;
@@ -30,7 +32,9 @@ export function PositionPanel({
   onMove: (bottle: Bottle) => void;
   onRemove: (bottle: Bottle) => void;
   onAddHere: (positionKey: string) => void;
+  currentYear: number | null;
 }) {
+  const status = wine && currentYear !== null ? drinkingStatus(wine, currentYear) : "sem_janela";
   return (
     <aside className="position-panel">
       <div className="panel-topline"><span>DETALHES DA POSIÇÃO</span>{selectedPosition && <button className="icon-button" onClick={onClose} aria-label="Fechar detalhes"><X size={15} /></button>}</div>
@@ -41,11 +45,13 @@ export function PositionPanel({
           <div className="position-number"><span className="position-number-icon"><Wine size={19} /></span><span>{shelf.name}<strong>Linha {String(bottle.row).padStart(2, "0")} <i>·</i> Coluna {String(bottle.column).padStart(2, "0")}</strong></span></div>
           <div className="detail-bottle-illustration"><div className="bottle-glow" /><BottleWine size={49} strokeWidth={1.15} /><span>EM SUA COLEÇÃO</span></div>
           <div className="detail-wine-title"><h3>{wine.name}</h3><p>{wine.producer}</p></div>
+          {status !== "sem_janela" && <div className={`drinking-badge ${status}`}>{drinkingStatusLabels[status]}</div>}
           <div className="wine-facts">
             {wine.vintage && <div><span>Safra</span><strong>{wine.vintage}</strong></div>}
             {wine.country && <div><span>País</span><strong>{wine.country}</strong></div>}
             {wine.region && <div><span>Região</span><strong>{wine.region}</strong></div>}
             {wine.grape && <div><span>Uva(s)</span><strong>{wine.grape}</strong></div>}
+            {(wine.drinkFromYear != null || wine.drinkUntilYear != null) && <div><span>Janela de consumo</span><strong>{wine.drinkFromYear ?? "—"} a {wine.drinkUntilYear ?? "—"}</strong></div>}
           </div>
           <div className="position-status">Média do vinho: {averageLabel}</div>
           <div className="detail-actions">
