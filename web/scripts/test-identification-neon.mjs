@@ -224,6 +224,14 @@ async function main() {
   assert.equal(apiLookup.body.candidates.length, 2);
   assert.ok(apiLookup.body.candidates.some((candidate) => candidate.name === "Panul Carménère Neon 2020"));
 
+  const unauthenticatedCatalog = await request(`${appUrl}/api/catalog/elid?q=Quara%20Estate%20Malbec`);
+  assert.equal(unauthenticatedCatalog.response.status, 401, "catálogo não deve aceitar consulta sem sessão");
+  const openCatalog = await request(`${appUrl}/api/catalog/elid?q=Quara%20Estate%20Malbec%202016`, {
+    headers: { authorization: `Bearer ${accountA.token}` },
+  });
+  assert.equal(openCatalog.response.status, 200, `catálogo aberto indisponível (${openCatalog.response.status})`);
+  assert.ok(openCatalog.body.results.some((candidate) => candidate.source === "elid" && candidate.winery === "Quara Estate" && candidate.vintage === null), "catálogo real não encontrou Quara sem inferir safra");
+
   browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE } : {}) });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
@@ -246,8 +254,19 @@ async function main() {
   await page.getByRole("button", { name: "Entrar na adega", exact: true }).click();
   await page.getByRole("button", { name: "Registrar vinho" }).waitFor();
   await page.route("**/api/wineapi/search?**", (route) => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Catálogo indisponível" }) }));
+  await page.route("**/api/catalog/elid?**", (route) => {
+    const query = new URL(route.request().url()).searchParams.get("q");
+    return query === "quara" ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [{ id: "elid:AR-CFY-QEST01", source: "elid", name: "Malbec", winery: "Quara Estate", vintage: null, type: null, region: null, country: null }] }) }) : route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Catálogo indisponível" }) });
+  });
   await page.getByRole("button", { name: "Registrar vinho" }).click();
   const addForSearch = page.getByRole("dialog", { name: "Adicionar à adega" });
+  await addForSearch.getByLabel("Nome, produtor ou safra").fill("quara");
+  await addForSearch.getByRole("button", { name: "Buscar", exact: true }).click();
+  await addForSearch.getByRole("list", { name: "Resultados do catálogo" }).getByRole("listitem", { name: "Selecionar Malbec" }).click();
+  assert.equal(await addForSearch.getByLabel("Nome do vinho").inputValue(), "Malbec");
+  assert.equal(await addForSearch.getByRole("textbox", { name: /Produtor/ }).inputValue(), "Quara Estate");
+  assert.equal(await addForSearch.getByRole("textbox", { name: /Safra/ }).inputValue(), "", "catálogo de identidade não deve inventar safra");
+  await addForSearch.getByRole("link", { name: "ELID.wine" }).waitFor();
   await addForSearch.getByLabel("Nome, produtor ou safra").fill("carmenere neon 2020");
   await addForSearch.getByRole("button", { name: "Buscar", exact: true }).click();
   await addForSearch.getByRole("status").filter({ hasText: "O catálogo está indisponível" }).waitFor();
@@ -309,7 +328,7 @@ async function main() {
   const finalAssociations = await authRequest(accountA, "wine_barcodes?select=wine_id,ean13&ean13=eq.7892500022445");
   assert.equal(finalAssociations.body.length, 2);
 
-  for (let i = 4; i < 30; i += 1) assert.equal(await consumeQuota(accountA, "consume_barcode_identification_quota"), true, `Quota de código negada antes do limite, chamada ${i + 1}.`);
+  for (let i = 5; i < 30; i += 1) assert.equal(await consumeQuota(accountA, "consume_barcode_identification_quota"), true, `Quota de código negada antes do limite, chamada ${i + 1}.`);
   assert.equal(await consumeQuota(accountA, "consume_barcode_identification_quota"), false, "A quota permitiu a 31ª identificação na janela.");
   assert.equal(await consumeQuota(accountA, "consume_photo_identification_quota"), false, "A conta excedeu o limite global de 30 chamadas por hora.");
   for (let i = 0; i < 5; i += 1) assert.equal(await consumeQuota(accountB, "consume_photo_identification_quota"), true, `Quota de foto negada antes do limite, chamada ${i + 1}.`);

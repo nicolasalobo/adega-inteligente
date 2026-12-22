@@ -349,7 +349,7 @@ export default function Home() {
             )}
           </section>
 
-          <footer className="page-footer"><span>Feito para cuidar bem do que vale a pena guardar.</span><span>Adega pessoal <i>·</i> primeira versão</span></footer>
+          <footer className="page-footer"><span>Feito para cuidar bem do que vale a pena guardar.</span><span>Wine data powered by <a href="https://elid.wine" target="_blank" rel="noreferrer">ELID.wine</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></span></footer>
         </div>
       </main>
 

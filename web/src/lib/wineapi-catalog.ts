@@ -5,6 +5,7 @@ export type WineApiReference = string | { id?: string; name?: string; country?: 
 /** Resultado da busca em `/api/wineapi/search`. */
 export type WineCatalogCandidate = {
   id: string;
+  source?: "elid";
   name: string;
   vintage: string | number | null;
   type: string | null;
@@ -55,6 +56,15 @@ export function draftFromCatalog(detail: WineCatalogDetail, candidate: WineCatal
 
 export async function searchWineCatalog(accessToken: string, query: string) {
   const response = await fetch(`/api/wineapi/search?q=${encodeURIComponent(query)}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const data = await response.json() as { results?: WineCatalogCandidate[]; error?: string };
+  if (!response.ok) throw new Error(data.error ?? "Não foi possível pesquisar vinhos.");
+  return data.results ?? [];
+}
+
+export async function searchOpenWineCatalog(accessToken: string, query: string) {
+  const response = await fetch(`/api/catalog/elid?q=${encodeURIComponent(query)}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   const data = await response.json() as { results?: WineCatalogCandidate[]; error?: string };
