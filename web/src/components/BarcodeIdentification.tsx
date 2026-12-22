@@ -163,6 +163,7 @@ export function BarcodeIdentification({
             candidate.region,
             candidate.grape,
             candidate.volume,
+            candidate.productType ? `Categoria informada: ${candidate.productType}` : "",
           ].filter(Boolean).join(" · ")}</p>
           {candidate.fieldsToReview.length > 0 && <small>Revisar: {candidate.fieldsToReview.join(", ")}</small>}
           <div className="identification-sources">{candidate.sources.map((source) => source.url
