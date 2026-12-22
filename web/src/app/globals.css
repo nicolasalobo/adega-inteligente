@@ -135,6 +135,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .stat-copy strong small { margin-left: 2px; font-family: Arial, sans-serif; font-size: 12px; }
 .stat-trend { display: flex; align-items: center; gap: 2px; color: #6c8666; font-size: 9px; white-space: nowrap; }
 .stat-trend.muted { color: #a39c92; }
+.country-summary { margin: 0 0 16px; padding: 14px 16px; border: 1px solid #ebe6dd; border-radius: 11px; background: rgba(255, 254, 250, .8); }
+.country-summary h2 { margin: 0 0 10px; color: #38332e; font-size: 14px; font-weight: 650; }
+.country-summary p { margin: 0; color: #70685f; font-size: 13px; }
+.country-summary ul { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.country-summary li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; background: #f5f1ea; color: #514840; font-size: 13px; }
+.country-summary li strong { color: var(--wine); font-variant-numeric: tabular-nums; }
 .workspace-card { overflow: hidden; border: 1px solid #e9e4db; border-radius: 13px; background: var(--surface); box-shadow: 0 4px 14px rgba(48, 39, 29, .025); }
 .workspace-toolbar { display: flex; min-height: 79px; align-items: center; justify-content: space-between; gap: 17px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
 .section-title-wrap { display: flex; align-items: center; gap: 11px; min-width: 200px; }

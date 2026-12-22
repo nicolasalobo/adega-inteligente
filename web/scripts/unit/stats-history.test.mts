@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { formatMovementPosition, movementTypeLabel, responsibleLabel, visibleMovements } from "../../src/lib/history";
-import { averageRating, bottleCountsByWine, bottlesOnShelf, cellarStats, formatAverageRating, validateReview } from "../../src/lib/stats";
+import { averageRating, bottleCountsByWine, bottlesByCountry, bottlesOnShelf, cellarStats, formatAverageRating, validateReview } from "../../src/lib/stats";
 import { bottle, cellar, freeShelf, wine } from "./fixtures";
 
 test("resumo: garrafas, rótulos com garrafa, capacidade e ocupação arredondada", () => {
@@ -10,6 +10,13 @@ test("resumo: garrafas, rótulos com garrafa, capacidade e ocupação arredondad
   assert.equal(cellarStats(cellar({ shelves: [] })).occupiedPercent, 0);
   assert.equal(bottleCountsByWine(state.bottles).get("w1"), 2);
   assert.equal(bottlesOnShelf(state.bottles, "s2").length, 1);
+});
+
+test("resumo por país conta garrafas ativas e agrupa nomes equivalentes e país ausente", () => {
+  const state = cellar({ wines: [wine({ id: "w1", country: "França" }), wine({ id: "w2", country: "franca" }), wine({ id: "w3", country: " " }), wine({ id: "w4", country: "Chile" })], bottles: [bottle(), bottle({ id: "b2", wineId: "w2" }), bottle({ id: "b3", wineId: "w3" })] });
+  assert.deepEqual(bottlesByCountry(state), { countries: [{ key: "franca", label: "França", bottleCount: 2 }], unknownCount: 1 });
+  assert.deepEqual(bottlesByCountry({ ...state, bottles: state.bottles.slice(1) }), { countries: [{ key: "franca", label: "franca", bottleCount: 1 }], unknownCount: 1 });
+  assert.deepEqual(bottlesByCountry({ ...state, bottles: [] }), { countries: [], unknownCount: 0 });
 });
 
 test("média usa só avaliações com nota do vinho", () => {

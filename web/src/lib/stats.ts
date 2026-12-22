@@ -1,4 +1,5 @@
 import type { Bottle, CellarState, Review } from "@/lib/cellar";
+import { filterOptions } from "@/lib/find";
 
 export type CellarStats = {
   bottleCount: number;
@@ -32,6 +33,13 @@ export function cellarStats(cellar: CellarState): CellarStats {
     freePositions: totalCapacity - bottleCount,
     occupiedPercent: totalCapacity ? Math.round((bottleCount / totalCapacity) * 100) : 0,
   };
+}
+
+/** Conta garrafas ativas por país, incluindo aquelas sem país informado. */
+export function bottlesByCountry(cellar: CellarState) {
+  const countries = filterOptions(cellar).countries;
+  const unknownCount = cellar.bottles.length - countries.reduce((sum, country) => sum + country.bottleCount, 0);
+  return { countries, unknownCount };
 }
 
 /** Média das notas de um vinho (só avaliações com nota). Null se ainda não há notas. */

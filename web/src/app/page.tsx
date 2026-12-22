@@ -21,7 +21,7 @@ import { filterOptions, findWines, type BottleLocation } from "@/lib/find";
 import { urgentDrinkingWineCount, winesReadyToDrink } from "@/lib/drinking-window";
 import { moveDestinationText, planMove } from "@/lib/move";
 import type { PositionDraft } from "@/lib/shelf";
-import { cellarStats, formatAverageRating, MAX_REMOVAL_REASON_LENGTH } from "@/lib/stats";
+import { bottlesByCountry, cellarStats, formatAverageRating, MAX_REMOVAL_REASON_LENGTH } from "@/lib/stats";
 import type { WineDraft } from "@/lib/wine";
 
 function subscribeToYearChange(notify: () => void) {
@@ -92,6 +92,7 @@ export default function Home() {
     return positions;
   }, [cellar.bottles]);
   const stats = cellarStats(cellar);
+  const countries = bottlesByCountry(cellar);
   const selectedBottle = selectedPosition ? bottleByPosition.get(selectedPosition) : undefined;
   const selectedWine = selectedBottle ? wineById.get(selectedBottle.wineId) : undefined;
   const averageLabel = (wineId: string) => formatAverageRating(cellar.reviews ?? [], wineId);
@@ -256,6 +257,15 @@ export default function Home() {
           </section>
 
           <CellarStatsRow stats={stats} />
+          <section className="country-summary" aria-labelledby="country-summary-title">
+            <h2 id="country-summary-title">Garrafas por país</h2>
+            {stats.bottleCount === 0 ? <p>Cadastre garrafas para ver a distribuição por país.</p> : (
+              <ul>
+                {countries.countries.map((country) => <li key={country.key}><span>{country.label}</span><strong>{country.bottleCount}</strong></li>)}
+                {countries.unknownCount > 0 && <li><span>País não informado</span><strong>{countries.unknownCount}</strong></li>}
+              </ul>
+            )}
+          </section>
           <div className="drinking-shortcuts"><button type="button" onClick={showReadyWines}>Prontos para beber <span>{readyWines.length}</span></button>{readyOnly && <button type="button" onClick={() => setReadyOnly(false)}>Ver todos os vinhos</button>}</div>
           {urgentCount > 0 && <button type="button" className="drinking-warning" onClick={showReadyWines}>{urgentCount} {urgentCount === 1 ? "vinho está" : "vinhos estão"} no último ano ou após a janela de consumo. Ver vinhos</button>}
 
