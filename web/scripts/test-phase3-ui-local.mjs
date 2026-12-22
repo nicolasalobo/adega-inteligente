@@ -50,6 +50,9 @@ try {
   });
 
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  const brazilCount = page.getByRole("region", { name: "Garrafas por país" }).getByRole("listitem").filter({ hasText: "Brasil" }).locator("strong");
+  const initialBrazilCount = Number(await brazilCount.innerText());
+  assert.ok(initialBrazilCount > 0, "sample cellar must have bottles from Brazil");
   await page.getByRole("button", { name: "Editar prateleira" }).click();
   const shelfEditor = page.getByRole("dialog", { name: "Editar prateleira" });
   await shelfEditor.getByRole("button", { name: /Organizar por critério/ }).click();
@@ -69,6 +72,7 @@ try {
   answers = ["Adega principal/3/3"];
   await page.getByRole("button", { name: "Mover", exact: true }).click();
   await page.getByRole("button", { name: "Adega principal, linha 3, coluna 3, Malbec de altitude de Serra Clara" }).waitFor();
+  assert.equal(Number(await brazilCount.innerText()), initialBrazilCount, "moving must not change the country count");
 
   answers = ["Adega principal/1/2", true];
   await page.getByRole("button", { name: "Mover", exact: true }).click();
@@ -83,6 +87,7 @@ try {
   answers = ["consumida", true];
   await page.getByRole("button", { name: "Retirar", exact: true }).click();
   await page.getByText("Retirada registrada; posição liberada.").waitFor();
+  assert.equal(Number(await brazilCount.innerText()), initialBrazilCount - 1, "removing a bottle must update the country count");
   await page.getByRole("button", { name: "Histórico", exact: true }).click();
   await page.getByText("Teste da avaliação").first().waitFor();
   await page.getByText("Motivo: consumida").waitFor();
