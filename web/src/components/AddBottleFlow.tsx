@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { BarcodeIdentification } from "@/components/BarcodeIdentification";
 import { DrinkingWindowFields } from "@/components/DrinkingWindowFields";
 import { validateDrinkingWindow } from "@/lib/drinking-window";
+import { findWines, noFilters } from "@/lib/find";
 import { criterionLabel, type Bottle, type Shelf, type Wine } from "@/lib/cellar";
 import type { BarcodeAssociation } from "@/lib/cellar-repository";
 import type { IdentificationCandidate } from "@/lib/identification/contracts";
@@ -28,7 +29,7 @@ import {
   searchWineCatalog,
   type WineCatalogCandidate,
 } from "@/lib/wineapi-catalog";
-import { blankWine, draftFromIdentificationCandidate, findDuplicateWine, isValidVintage, mergeDraftWithExisting, type WineDraft } from "@/lib/wine";
+import { blankWine, cleanWineDraft, draftFromIdentificationCandidate, findDuplicateWine, isValidVintage, mergeDraftWithExisting, type WineDraft } from "@/lib/wine";
 
 /** Cadastro de garrafas: busca (EAN ou WineAPI) → revisão da ficha → posições → confirmação. */
 export function AddBottleFlow({
@@ -55,6 +56,7 @@ export function AddBottleFlow({
   const [draft, setDraft] = useState<WineDraft>(blankWine);
   const [catalogQuery, setCatalogQuery] = useState("");
   const [catalogResults, setCatalogResults] = useState<WineCatalogCandidate[]>([]);
+  const [existingResults, setExistingResults] = useState<Wine[]>([]);
   const [catalogMessage, setCatalogMessage] = useState("");
   const [searchingCatalog, setSearchingCatalog] = useState(false);
   const [loadingCandidateId, setLoadingCandidateId] = useState("");
@@ -108,23 +110,43 @@ export function AddBottleFlow({
     if (query.length < 2) {
       setCatalogMessage("Digite pelo menos 2 caracteres para pesquisar.");
       setCatalogResults([]);
+      setExistingResults([]);
       return;
     }
 
+    const existing = findWines(wines, { ...noFilters, query }).slice(0, 10);
+    setExistingResults(existing);
     setSearchingCatalog(true);
     setCatalogMessage("");
     setCatalogResults([]);
     setSelectedCandidateId("");
+    if (!canIdentify) {
+      setCatalogMessage(existing.length ? "Encontramos fichas na sua adega. Confira a safra no rótulo antes de adicionar." : "Nenhuma ficha encontrada na sua adega. Você pode preencher os dados manualmente abaixo.");
+      setSearchingCatalog(false);
+      return;
+    }
     try {
       const accessToken = await requireAccessToken(neonClient, "Entre na sua conta da adega para pesquisar vinhos.");
       const results = await searchWineCatalog(accessToken, query);
       setCatalogResults(results);
-      if (!results.length) setCatalogMessage("Nenhum resultado. Você pode preencher a ficha manualmente abaixo.");
+      if (!results.length) setCatalogMessage(existing.length ? "Nenhum outro resultado no catálogo. Confira as fichas da sua adega abaixo." : "Nenhum resultado. Você pode preencher a ficha manualmente abaixo.");
     } catch (searchError) {
-      setCatalogMessage(searchError instanceof Error ? searchError.message : "Falha ao pesquisar na WineAPI.");
+      setCatalogMessage(existing.length ? "O catálogo está indisponível; você ainda pode usar as fichas da sua adega abaixo." : (searchError instanceof Error ? searchError.message : "Não foi possível pesquisar no catálogo. Preencha a ficha manualmente."));
     } finally {
       setSearchingCatalog(false);
     }
+  }
+
+  function chooseExistingWine(wine: Wine) {
+    setDraft(cleanWineDraft(wine));
+    setVintageUnknown(false);
+    setVintageConfirmed(false);
+    setVintageFromCatalog(true);
+    setSelectedCandidateId("");
+    setConfirmBarcodeAssociation(false);
+    setBarcodeAssociation((current) => current ? { ...current, sourceProvider: "user", sourceUrl: null } : null);
+    setSelectedKeys([]);
+    setCatalogMessage("Ficha da sua adega selecionada. Confira os dados e confirme a safra no rótulo.");
   }
 
   async function chooseCatalogCandidate(candidate: WineCatalogCandidate) {
@@ -257,6 +279,12 @@ export function AddBottleFlow({
               </button>
             </div>
             {catalogMessage && <p className="catalog-message" role="status">{catalogMessage}</p>}
+            {existingResults.length > 0 && <div className="existing-wine-results" aria-label="Vinhos da sua adega">
+              <strong>Na sua adega</strong>
+              {existingResults.map((wine) => <button key={wine.id} type="button" onClick={() => chooseExistingWine(wine)}>
+                <span>{wine.name}</span><small>{wine.producer} · {wine.vintage || "Safra não informada"}</small>
+              </button>)}
+            </div>}
             {catalogResults.length > 0 && <>
               <div className="catalog-results-heading" style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginTop: 2 }}><strong style={{ color: "#554b42", fontSize: 11, fontWeight: 650 }}>Resultados</strong><span style={{ color: "#9a9084", fontSize: 9 }}>{catalogResults.length} opções · selecione uma para carregar a ficha</span></div>
               <div className="catalog-results" role="list" aria-label="Resultados da WineAPI" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))", gap: 9, maxHeight: 300, overflowY: "auto", padding: "1px 3px 3px 1px", alignContent: "start" }}>

@@ -245,6 +245,16 @@ async function main() {
   await page.getByLabel("Senha").fill(accountA.password);
   await page.getByRole("button", { name: "Entrar na adega", exact: true }).click();
   await page.getByRole("button", { name: "Registrar vinho" }).waitFor();
+  await page.route("**/api/wineapi/search?**", (route) => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Catálogo indisponível" }) }));
+  await page.getByRole("button", { name: "Registrar vinho" }).click();
+  const addForSearch = page.getByRole("dialog", { name: "Adicionar à adega" });
+  await addForSearch.getByLabel("Nome, produtor ou safra").fill("carmenere neon 2020");
+  await addForSearch.getByRole("button", { name: "Buscar", exact: true }).click();
+  await addForSearch.getByRole("status").filter({ hasText: "O catálogo está indisponível" }).waitFor();
+  await addForSearch.getByLabel("Vinhos da sua adega").getByRole("button", { name: /Panul Carménère Neon 2020/ }).click();
+  assert.equal(await addForSearch.getByLabel("Nome do vinho").inputValue(), "Panul Carménère Neon 2020");
+  assert.equal(await addForSearch.getByLabel("Confirmei a safra no rótulo").isChecked(), false, "a escolha da ficha não deve confirmar a safra automaticamente");
+  await addForSearch.getByRole("button", { name: "Fechar" }).click();
   await page.getByLabel("Buscar vinho na adega").fill("7892500022445");
   await page.getByRole("status").filter({ hasText: "Busca por código na sua adega" }).waitFor();
   assert.equal(await page.locator("article.wine-list-row").count(), 2, "as duas safras associadas devem aparecer na busca da coleção");
