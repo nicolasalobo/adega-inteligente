@@ -99,6 +99,10 @@ try {
   await modal.getByPlaceholder("Ex.: 2020").fill("1899");
   assert.equal(await submitButton.isDisabled(), true, "safra inválida não pode avançar");
   await modal.getByLabel("Sem safra / não sei").check();
+  await modal.getByLabel("Beber a partir de").fill("2021");
+  await modal.getByLabel("Beber até").fill("2020");
+  assert.equal(await submitButton.isDisabled(), true, "janela invertida não pode avançar");
+  await modal.getByLabel("Beber a partir de").fill("2019");
   if (await submitButton.isDisabled()) {
     const selectedCount = await modal.locator("button.picker-cell[aria-pressed=true]").count();
     const shortage = await modal.locator(".picker-shortage").allInnerTexts();
@@ -127,8 +131,19 @@ try {
   await confirmDuplicate.click();
   await repeatReview.waitFor({ state: "hidden" });
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /Meus vinhos/ }).click();
+  await page.getByRole("button", { name: /Prontos para beber/ }).click();
   await page.getByText("Vinho de regressão local", { exact: true }).waitFor({ state: "visible" });
+  await page.getByText("Janela encerrada", { exact: true }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: /no último ano ou após a janela/ }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Editar ficha de Vinho de regressão local" }).click();
+  const editWine = page.getByRole("dialog", { name: "Editar vinho" });
+  assert.equal(await editWine.getByLabel("Beber a partir de").inputValue(), "2019");
+  await editWine.getByLabel("Beber a partir de").fill("");
+  await editWine.getByLabel("Beber até").fill("");
+  await editWine.getByRole("button", { name: "Salvar ficha" }).click();
+  await page.getByRole("button", { name: /no último ano ou após a janela/ }).waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Ver todos os vinhos" }).click();
+  await page.getByText("Vinho de regressão local", { exact: true }).waitFor();
   assert.deepEqual(blockedRequests, [], "local-only UI test must never reach Neon or external APIs");
   console.log(`UI local: EAN inválido bloqueado, scanner cancelável (${activeScannerTracks} tracks ativos antes do cancelamento), safra explícita, revisão, confirmação de duplicata e persistência aprovados; nenhuma API externa foi chamada.`);
 } finally {

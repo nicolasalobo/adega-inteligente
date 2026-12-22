@@ -3,6 +3,7 @@
 import { MapPin, Plus, Wine } from "lucide-react";
 import type { CellarState, Wine as WineRecord } from "@/lib/cellar";
 import { bottleLocations, type BottleLocation, type FilterOption } from "@/lib/find";
+import { drinkingStatus, drinkingStatusLabels } from "@/lib/drinking-window";
 
 function FilterChips({ label, allLabel, options, selected, onSelect }: {
   label: string;
@@ -41,6 +42,7 @@ export function WineList({
   onOpenLocation,
   onAddWine,
   onEditWine,
+  currentYear,
 }: {
   cellar: CellarState;
   wines: WineRecord[];
@@ -54,6 +56,7 @@ export function WineList({
   onOpenLocation: (location: BottleLocation) => void;
   onAddWine: () => void;
   onEditWine: (wine: WineRecord) => void;
+  currentYear: number | null;
 }) {
   return (
     <div className="wine-list-view">
@@ -64,8 +67,9 @@ export function WineList({
       <div className="wine-list-head"><span>RÓTULO</span><span>ORIGEM</span><span>SAFRA</span><span>GARRAFAS</span><span>ONDE ESTÁ</span></div>
       {wines.length ? wines.map((wine) => {
         const locations = bottleLocations(cellar, wine.id);
+        const status = currentYear === null ? "sem_janela" : drinkingStatus(wine, currentYear);
         return <article key={wine.id} className="wine-list-row">
-          <span className="wine-name-cell"><span className="wine-list-icon"><Wine size={17} /></span><span><strong>{wine.name}</strong><small>{wine.producer}</small><button type="button" className="wine-edit-button" onClick={() => onEditWine(wine)} aria-label={`Editar ficha de ${wine.name}`}>Editar ficha</button></span></span>
+          <span className="wine-name-cell"><span className="wine-list-icon"><Wine size={17} /></span><span><strong>{wine.name}</strong><small>{wine.producer}</small>{(status === "ultimo_ano" || status === "passou") && <span className={`drinking-badge ${status}`}>{drinkingStatusLabels[status]}</span>}<button type="button" className="wine-edit-button" onClick={() => onEditWine(wine)} aria-label={`Editar ficha de ${wine.name}`}>Editar ficha</button></span></span>
           <span className="wine-origin-cell">{wine.region || wine.country || "—"}</span>
           <span className="wine-vintage-cell">{wine.vintage || "Sem safra"}</span>
           <span className="wine-count-cell">{locations.length} <small>garrafas · {averageLabel(wine.id)}</small></span>

@@ -12,6 +12,8 @@ export const blankWine: WineDraft = {
   region: "",
   grape: "",
   customValue: "",
+  drinkFromYear: null,
+  drinkUntilYear: null,
 };
 
 /** Apara as pontas e junta espaços repetidos. Não muda maiúsculas/minúsculas. */
@@ -68,6 +70,8 @@ export function cleanWineDraft(draft: WineDraft): WineDraft {
     region: cleanText(draft.region),
     grape: cleanText(draft.grape),
     customValue: cleanText(draft.customValue ?? ""),
+    drinkFromYear: draft.drinkFromYear ?? null,
+    drinkUntilYear: draft.drinkUntilYear ?? null,
   };
 }
 
@@ -86,6 +90,8 @@ export function wineRpcPayload(draft: WineDraft) {
     region: cleanText(draft.region),
     grapes: splitGrapes(draft.grape),
     custom_value: cleanText(draft.customValue ?? ""),
+    drink_from_year: draft.drinkFromYear ?? null,
+    drink_until_year: draft.drinkUntilYear ?? null,
   };
 }
 
@@ -103,6 +109,8 @@ export function mergeDraftWithExisting(draft: WineDraft, existing?: Wine): Wine 
     region: draft.region || existing?.region || "",
     grape: draft.grape || existing?.grape || "",
     customValue: draft.customValue || existing?.customValue || "",
+    drinkFromYear: draft.drinkFromYear ?? existing?.drinkFromYear ?? null,
+    drinkUntilYear: draft.drinkUntilYear ?? existing?.drinkUntilYear ?? null,
   };
 }
 

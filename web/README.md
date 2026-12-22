@@ -57,7 +57,7 @@ A estrutura 0001–0009 já está aplicada no branch de desenvolvimento. Não re
 npm run db:migrate
 ```
 
-As migrations aditivas `0011_guard_shelf_edits.sql` e `0012_edit_wine_details.sql` reforçam a proteção de garrafas e habilitam a edição da ficha no banco. Elas ainda precisam ser aplicadas e verificadas no ambiente de desenvolvimento; não foram aplicadas em produção. Até aplicar a 0012, a edição funciona na demonstração local, mas a conta conectada informa que o ambiente precisa ser atualizado. A numeração 0010 continua reservada para a janela de consumo prevista no MVP.
+As migrations aditivas 0010–0013 criam a janela de consumo, reforçam a proteção de garrafas e habilitam a edição da ficha no banco. Elas ainda precisam ser aplicadas e verificadas no ambiente de desenvolvimento; não foram aplicadas em produção. Até a atualização do banco, a edição e a janela funcionam na demonstração local, mas a conta conectada informa que o ambiente precisa ser atualizado.
 
 Mantenha `DATABASE_URL` local e privada. O app normal só precisa de `NEXT_PUBLIC_NEON_DATABASE_URL`.
 
