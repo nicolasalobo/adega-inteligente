@@ -26,4 +26,7 @@ jobs:
       - run: npm run build
       - run: npm run test:identification
       - run: npm run test:unit
+      - run: npm run test:barcode-camera-local
+        env:
+          PLAYWRIGHT_CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
       - run: npm run test:migrations:local
