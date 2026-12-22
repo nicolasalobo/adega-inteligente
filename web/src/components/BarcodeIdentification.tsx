@@ -91,7 +91,7 @@ export function BarcodeIdentification({
         ? "Não encontramos uma ficha confirmada. Revise as fontes ou continue com o cadastro manual."
         : data.status === "ambiguous"
           ? "Há mais de uma possibilidade. Selecione uma ficha para revisar."
-          : "Resultado encontrado. Revise os campos antes de cadastrar.");
+          : "Sugestão encontrada. Confira o produto e os campos no rótulo antes de cadastrar.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Não foi possível identificar o EAN.");
     } finally {
@@ -163,6 +163,7 @@ export function BarcodeIdentification({
             candidate.region,
             candidate.grape,
             candidate.volume,
+            candidate.productType ? `Categoria informada: ${candidate.productType}` : "",
           ].filter(Boolean).join(" · ")}</p>
           {candidate.fieldsToReview.length > 0 && <small>Revisar: {candidate.fieldsToReview.join(", ")}</small>}
           <div className="identification-sources">{candidate.sources.map((source) => source.url
