@@ -16,6 +16,8 @@ Com o aplicativo publicado em HTTPS, no iPhone abra o endereço no Safari e use 
 
 `npm run test:pwa-local` verifica o manifesto, os ícones, o layout em viewport móvel e os erros de instalação informados pelo Chromium. O teste usa Chrome instalado ou o navegador do Playwright; se necessário, defina `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. O contexto de teste é anônimo e não substitui uma instalação real em iPhone ou Android. A aplicação precisa de conexão para consultar e sincronizar a conta.
 
+`npm run test:barcode-camera-local` entrega um código EAN-13 por vídeo sintético ao leitor real da aplicação, verificando busca, cadastro e liberação da câmera no layout móvel. O teste automático não substitui a leitura de um rótulo com a câmera física do aparelho.
+
 ## Busca de vinhos no cadastro
 
 A busca autenticada consulta primeiro o catálogo aberto [ELID.wine](https://elid.wine/api), sem chave. O nome digitado é enviado ao serviço quando a pessoa toca em Buscar. Os dados básicos são licenciados em CC BY 4.0 com atribuição exibida no aplicativo. A resposta é uma sugestão sujeita a cobertura e erros: todos os termos textuais devem aparecer na sugestão, e a safra nunca é inferida a partir da pesquisa. Se o resolvedor não trouxer sugestões relacionadas, uma segunda busca textual limitada tenta encontrá-las. Os campos precisam ser conferidos e completados no rótulo. O endpoint compartilha o limite persistente de 30 identificações por hora com a identificação por código; o serviço externo também aplica seus próprios limites.
