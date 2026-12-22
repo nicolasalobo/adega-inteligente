@@ -159,6 +159,8 @@ async function main() {
   const cellarA = await createCellar(accountA, "Adega teste identificação A");
   const cellarB = await createCellar(accountB, "Adega teste identificação B");
   assert.notEqual(cellarA.id, cellarB.id, "As duas contas precisam de adegas de teste isoladas.");
+  const legacyShelf = await authRequest(accountA, "shelves", { method: "POST", body: JSON.stringify({ cellar_id: cellarA.id, name: "Regra antiga", row_count: 1, column_count: 1, organization: "structured", rule_criterion: "country", rule_axis: "column", rule_values: ["franca"] }) });
+  assert.ok(legacyShelf.response.ok, "não foi possível preparar a regra antiga de país");
 
   const first = await registerWine(accountA, cellarA, {
     name: "Panul Carménère Neon 2020", vintage: "2020", position: { row: 1, column: 1 }, ean13: "7892500022445",
@@ -253,6 +255,19 @@ async function main() {
   await page.getByLabel("Senha").fill(accountA.password);
   await page.getByRole("button", { name: "Entrar na adega", exact: true }).click();
   await page.getByRole("button", { name: "Registrar vinho" }).waitFor();
+  await page.getByRole("button", { name: "Registrar vinho" }).click();
+  const countryForm = page.getByRole("dialog", { name: "Adicionar à adega" });
+  await countryForm.getByLabel("Prateleira").selectOption({ label: "Regra antiga" });
+  await countryForm.getByLabel("Nome do vinho").fill("Vinho francês de teste");
+  await countryForm.getByRole("textbox", { name: /Produtor/ }).fill("Produtor francês");
+  await countryForm.getByLabel("Sem safra / não sei").check();
+  await countryForm.getByLabel("País").fill("França");
+  await countryForm.getByLabel("País").blur();
+  assert.equal(await countryForm.getByLabel("País").inputValue(), "franca", "regra antiga precisa manter grafia compatível com o banco");
+  await countryForm.getByRole("button", { name: "Linha 1, coluna 1, disponível" }).click();
+  await countryForm.getByRole("button", { name: "Revisar cadastro" }).click();
+  await page.getByRole("dialog", { name: "Revise antes de salvar" }).getByRole("button", { name: "Confirmar e adicionar" }).click();
+  await page.getByText("1 garrafa adicionada à adega").waitFor();
   await page.route("**/api/wineapi/search?**", (route) => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Catálogo indisponível" }) }));
   await page.route("**/api/catalog/elid?**", (route) => {
     const query = new URL(route.request().url()).searchParams.get("q");
@@ -324,7 +339,7 @@ async function main() {
 
   const bottleRows = await authRequest(accountA, `bottles?select=id,status&cellar_id=eq.${cellarA.id}&status=eq.active`);
   assert.equal(bottleRows.response.status, 200);
-  assert.equal(bottleRows.body.length, 4, "As garrafas salvas pela interface não persistiram no Neon após recarga.");
+  assert.equal(bottleRows.body.length, 5, "As garrafas salvas pela interface não persistiram no Neon após recarga.");
   const finalAssociations = await authRequest(accountA, "wine_barcodes?select=wine_id,ean13&ean13=eq.7892500022445");
   assert.equal(finalAssociations.body.length, 2);
 

@@ -93,6 +93,10 @@ try {
 
   await modal.getByPlaceholder("Ex.: Malbec Reserva").fill("Vinho de regressão local");
   await modal.getByPlaceholder("Ex.: Bodega del Valle").fill("Produtor de teste");
+  const country = modal.getByLabel("País", { exact: true });
+  await country.fill("franca");
+  await country.blur();
+  assert.equal(await country.inputValue(), "França", "o país conhecido deve ser padronizado");
   await modal.locator("button.picker-cell:not(:disabled)").first().click();
   const submitButton = modal.locator("button[type=submit].primary-button");
   assert.equal(await submitButton.isDisabled(), true, "safra desconhecida precisa de escolha explícita");
@@ -115,6 +119,7 @@ try {
   assert.ok(reviewWidth.scroll <= reviewWidth.client + 1, "revisão deve caber no celular sem rolagem horizontal");
   await review.getByText("Vinho de regressão local", { exact: true }).waitFor();
   await review.getByText("Sem safra / não sei", { exact: true }).waitFor();
+  await review.getByText("França", { exact: true }).waitFor();
   await review.getByText(/Linha \d+ · Coluna \d+/).first().waitFor();
   await review.getByRole("button", { name: "Confirmar e adicionar" }).click();
   await page.getByRole("status").filter({ hasText: "garrafa adicionada à adega" }).waitFor({ state: "visible" });

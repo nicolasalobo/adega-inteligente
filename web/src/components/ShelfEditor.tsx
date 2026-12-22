@@ -4,6 +4,8 @@ import { Check, Plus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { Shelf, ShelfAxis, WineCriterion } from "@/lib/cellar";
 import type { ShelfInput } from "@/lib/cellar-repository";
+import { CountryOptions } from "@/components/CountryOptions";
+import { countryForRules, normalizeCountry } from "@/lib/countries";
 import { assignRuleRange, criterionNames, parseRuleValues, requiredRuleValueCount } from "@/lib/shelf";
 import { cleanText } from "@/lib/wine";
 
@@ -41,7 +43,10 @@ export function ShelfEditor({ onClose, onSave, shelf }: { onClose: () => void; o
         rows,
         columns,
         organization,
-        ...(organization === "structured" ? { rule: { criterion, axis, values: ruleValues } } : {}),
+        ...(organization === "structured" ? { rule: { criterion, axis, values: criterion === "country" ? ruleValues.map((value, index) => {
+          const previous = shelf?.rule?.criterion === "country" && shelf.rule.axis === axis ? shelf.rule.values[index] : undefined;
+          return previous ? countryForRules(value, [previous]) : normalizeCountry(value);
+        }) : ruleValues } } : {}),
       });
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Não foi possível criar a prateleira.");
@@ -73,7 +78,8 @@ export function ShelfEditor({ onClose, onSave, shelf }: { onClose: () => void; o
             <details className="rule-range">
               <summary>Preencher várias {axis === "row" ? "linhas" : "colunas"} de uma vez</summary>
               <div className="form-grid">
-                <label className="field full"><span>Valor para o intervalo</span><input value={rangeValue} onChange={(event) => setRangeValue(event.target.value)} placeholder="Ex.: Argentina" /></label>
+                <label className="field full"><span>Valor para o intervalo</span><input list={criterion === "country" ? "shelf-countries" : undefined} value={rangeValue} onChange={(event) => setRangeValue(event.target.value)} onBlur={() => { if (criterion === "country") setRangeValue(normalizeCountry(rangeValue)); }} placeholder="Ex.: Argentina" /></label>
+                {criterion === "country" && <CountryOptions id="shelf-countries" />}
                 <label className="field"><span>Da {axis === "row" ? "linha" : "coluna"}</span><input inputMode="numeric" value={rangeStart} onChange={(event) => setRangeStart(event.target.value)} /></label>
                 <label className="field"><span>Até a {axis === "row" ? "linha" : "coluna"}</span><input inputMode="numeric" value={rangeEnd} onChange={(event) => setRangeEnd(event.target.value)} /></label>
               </div>
