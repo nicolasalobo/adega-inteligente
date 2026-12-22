@@ -65,6 +65,8 @@ As migrations aditivas 0010–0013 criam a janela de consumo, reforçam a prote�
 
 Mantenha `DATABASE_URL` local e privada. O app normal só precisa de `NEXT_PUBLIC_NEON_DATABASE_URL`.
 
+Na Vercel, a compilação identificada por `VERCEL_ENV=production` exige um endpoint público Neon em HTTPS, sem credenciais, e rejeita o endpoint conhecido da branch de desenvolvimento. Isso impede publicar acidentalmente a demonstração local ou essa branch como produção; não verifica se outro endpoint realmente pertence à branch correta nem se seu banco está pronto. Mantenha as variáveis de sistema da Vercel habilitadas e confirme separadamente o ambiente, o esquema, a autenticação e o acesso antes de publicar.
+
 ## Dados de demonstração
 
 Depois de criar uma conta no app, a seed opcional adiciona sete rótulos e 26 garrafas em duas prateleiras. Ela pede o e-mail da conta e usa `DATABASE_URL` local. Uma adega que já tenha garrafas não é alterada.
