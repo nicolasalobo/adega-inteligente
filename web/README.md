@@ -30,6 +30,12 @@ Ao buscar no cadastro, as fichas já existentes na própria adega também aparec
 
 Nos campos de país, a aplicação sugere nomes comuns em português e padroniza variantes conhecidas; países não listados continuam aceitos. Quando uma prateleira existente usa outra grafia para o mesmo país, o cadastro preserva o valor da regra para que a posição continue compatível com o banco.
 
+## Configuração guiada
+
+No primeiro acesso, a pessoa informa o nome da adega, a quantidade de prateleiras e o tamanho e a organização de cada uma. A revisão permite voltar e corrigir antes de salvar. É possível usar a configuração padrão e editar as prateleiras depois. Contas existentes continuam com seus dados. A gravação guiada só substitui a prateleira inicial intacta e ocorre em uma única transação.
+
+Na demonstração local, **Configurar adega** permite criar uma nova adega vazia após confirmar a substituição dos dados locais. O teste móvel no Chrome pode ser executado com `npm run test:cellar-setup-local`. A migration aditiva `0014_cellar_setup.sql` foi aplicada e conferida na branch Neon de desenvolvimento. A regra do projeto continua proibindo executar migrations ou testes no banco de produção.
+
 ## Identificação por EAN-13 e fotografia — Fase 2
 
 O cadastro aceita EAN-13 digitado ou lido pelo scanner `@zxing/browser`. A validação inclui o dígito verificador no cliente, no servidor e na migration. O scanner pede a câmera traseira quando disponível; requer HTTPS, mostra erros de permissão/dispositivo, cancela e libera os tracks de mídia ao fechar ou após uma leitura válida. O cadastro manual e a busca textual WineAPI existentes continuam disponíveis.
@@ -61,9 +67,9 @@ Fontes de referência dos códigos testados: EAN `7892500022445` aparece como Vi
 
 ## Banco e autenticação
 
-O projeto usa Neon Postgres, Neon Auth e a Data API. O cadastro cria a adega e a primeira prateleira; login e consultas usam o endereço público do endpoint, sem senha do banco no navegador. O Postgres aplica RLS para separar os dados por proprietário. O branch de desenvolvimento é Free, persistente (`Expires: Never`) e tem as migrations 0001–0013.
+O projeto usa Neon Postgres, Neon Auth e a Data API. O cadastro cria a adega e a primeira prateleira; login e consultas usam o endereço público do endpoint, sem senha do banco no navegador. O Postgres aplica RLS para separar os dados por proprietário. O branch de desenvolvimento é Free, persistente (`Expires: Never`) e tem as migrations 0001–0014.
 
-A estrutura 0001–0013 já está aplicada no branch de desenvolvimento. Não reaplique essas migrations. Para migrations futuras ou seed, copie a connection string direta do botão **Connect** no branch `fase4-dev-persistente-20261124` para `DATABASE_URL` dentro de `.env.local`, confira o ID `br-falling-base-beux9a0a` no console e só então execute:
+A estrutura 0001–0014 já está aplicada no branch de desenvolvimento. Não reaplique essas migrations. Para migrations futuras ou seed, copie a connection string direta do botão **Connect** no branch `fase4-dev-persistente-20261124` para `DATABASE_URL` dentro de `.env.local`, confira o ID `br-falling-base-beux9a0a` no console e só então execute:
 
 ```powershell
 npm run db:migrate

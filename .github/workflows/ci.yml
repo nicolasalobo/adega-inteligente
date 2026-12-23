@@ -29,4 +29,7 @@ jobs:
       - run: npm run test:barcode-camera-local
         env:
           PLAYWRIGHT_CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+      - run: npm run test:cellar-setup-local
+        env:
+          PLAYWRIGHT_CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
       - run: npm run test:migrations:local

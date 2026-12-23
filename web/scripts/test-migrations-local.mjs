@@ -81,6 +81,31 @@ try {
   `).stdout.split(/\r?\n/).filter(Boolean);
   assert.deepEqual(eanChecks, ["t", "t", "t"], "migration objects, EAN checksum and RLS were not installed");
 
+  // Onboarding is atomic, owner-scoped, and never replaces existing inventory.
+  const setupOwner = "71000000-0000-4000-8000-000000000001";
+  const otherOwner = "72000000-0000-4000-8000-000000000002";
+  psql(`INSERT INTO neon_auth."user"(id,email) VALUES ('${setupOwner}','setup@example.test'), ('${otherOwner}','other-setup@example.test');`);
+  const asOwner = (id) => `BEGIN; SET LOCAL request.jwt.claim.sub='${id}'; SET LOCAL ROLE authenticated; `;
+  const open = (id) => psql(`${asOwner(id)} SELECT cellar_id FROM public.open_cellar(); COMMIT;`).stdout.trim();
+  const setupCellar = open(setupOwner);
+  const otherCellar = open(otherOwner);
+  assert.equal(open(setupOwner), setupCellar, "opening again must reuse the same cellar");
+  assert.equal(psql(`SELECT count(*) FROM public.shelves WHERE cellar_id='${setupCellar}';`).stdout.trim(), "1");
+  const setupPayload = `'{"name":"Adega da cliente","shelves":[{"name":"Parede","rows":4,"columns":2,"organization":"structured","rule":{"criterion":"country","axis":"column","values":["Brasil","França"]}},{"name":"Armário","rows":2,"columns":3,"organization":"free"}]}'::jsonb`;
+  const complete = (id, cellar, payload) => `${asOwner(id)} SELECT public.complete_cellar_setup('${cellar}',${payload}); COMMIT;`;
+  assert.match(psql(complete(otherOwner, setupCellar, setupPayload), { expectedFailure: true }).stderr, /Cellar not found/);
+  const invalidPayload = `'{"name":"Não salvar","shelves":[{"name":"Primeira","rows":1,"columns":1,"organization":"free"},{"name":"Inválida","rows":1,"columns":2,"organization":"structured","rule":{"criterion":"country","axis":"column","values":["Brasil"]}}]}'::jsonb`;
+  psql(complete(setupOwner, setupCellar, invalidPayload), { expectedFailure: true });
+  assert.equal(psql(`SELECT name FROM public.shelves WHERE cellar_id='${setupCellar}';`).stdout.trim(), "Adega principal", "failed setup must roll back all changes");
+  psql(complete(setupOwner, setupCellar, setupPayload));
+  assert.equal(psql(`SELECT name || '|' || (setup_completed_at IS NOT NULL)::text FROM public.cellars WHERE id='${setupCellar}';`).stdout.trim(), "Adega da cliente|true");
+  assert.equal(psql(`SELECT count(*) FROM public.shelves WHERE cellar_id='${setupCellar}';`).stdout.trim(), "2");
+  assert.match(psql(complete(setupOwner, setupCellar, setupPayload), { expectedFailure: true }).stderr, /already complete/);
+  psql(`${asOwner(otherOwner)} UPDATE public.shelves SET name='Alterada' WHERE cellar_id='${otherCellar}'; COMMIT;`);
+  assert.match(psql(complete(otherOwner, otherCellar, setupPayload), { expectedFailure: true }).stderr, /Cellar has changed/);
+  psql(complete(otherOwner, otherCellar, "null"));
+  assert.equal(psql(`SELECT name FROM public.shelves WHERE cellar_id='${otherCellar}';`).stdout.trim(), "Alterada", "skipping must preserve changes");
+
   const accountOne = "10000000-0000-4000-8000-000000000001";
   const accountTwo = "20000000-0000-4000-8000-000000000002";
   const cellarOne = "30000000-0000-4000-8000-000000000001";
