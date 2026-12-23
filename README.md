@@ -5,6 +5,7 @@ Aplicativo para organizar uma adega pessoal, registrar cada garrafa em uma posi�
 ## Documentos
 
 - [MVP](docs/MVP.md): escopo do MVP, ordem dos PRs e definição de pronto. **Comece por aqui.** Prevalece sobre os demais documentos em caso de conflito.
+- [Roteiro de apresentação e teste real](docs/TESTE_ADEGA_REAL.md): passos para demonstrar o app e acompanhar o piloto.
 - [PRD](PRD.md): requisitos, regras de negócio e telas do MVP.
 - [Roadmap](ROADMAP.md): PRs do MVP, fases já concluídas e backlog pós-MVP.
 - [Entrevista de descoberta](docs/ENTREVISTA_DESCOBERTA.md): respostas do dono do produto, análise e decisões.
@@ -13,7 +14,7 @@ Aplicativo para organizar uma adega pessoal, registrar cada garrafa em uma posi�
 
 ## Plano de execução
 
-As Fases 1–3 (adega visual, cadastro com WineAPI/EAN, histórico e avaliações) estão integradas em `main`, mas ainda não foram testadas com garrafas reais. O trabalho atual é o MVP descrito em [docs/MVP.md](docs/MVP.md): consolidar, simplificar e completar esse núcleo para a adega real da cliente-piloto, organizada por colunas, uma por país. Financeiro, foto com IA, QR Code e convites ficaram no backlog pós-MVP do [roadmap](ROADMAP.md). A publicação em produção continua desativada.
+O MVP está integrado em `main` e publicado em [produção](https://adega-inteligente-liard.vercel.app/). A versão inclui mapa, cadastro, busca por nome e código, histórico, regras de prateleira e instalação como PWA. A validação com garrafas e aparelhos reais da cliente-piloto continua pendente. Financeiro, foto com IA, QR Code e convites ficaram no backlog pós-MVP do [roadmap](ROADMAP.md).
 
 ## Princípios do MVP
 
@@ -52,4 +53,4 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-O `.env.example` aponta ao endpoint público desse branch; a autenticação local usa `localhost`. O banco está vazio nas tabelas da aplicação e já tem as migrations 0001–0009. Use apenas contas e dados sintéticos. `DATABASE_URL` e `DATABASE_URL_POOLED` ficam vazios por padrão para impedir que comandos administrativos atinjam o endpoint anterior; ao precisar deles, configure `DATABASE_URL` com a conexão direta copiada do botão **Connect** desse branch, nunca a conexão de produção. Não é preciso instalar Docker. Detalhes em [web/README.md](web/README.md).
+O `.env.example` aponta ao endpoint público desse branch e a autenticação local usa `localhost`. O desenvolvimento tem as migrations 0001–0014. Use apenas contas e dados sintéticos. `DATABASE_URL` e `DATABASE_URL_POOLED` ficam vazios por padrão para impedir que comandos administrativos atinjam o endpoint anterior. Ao precisar deles, configure `DATABASE_URL` com a conexão direta copiada do botão **Connect** desse branch, nunca a conexão de produção. Não é preciso instalar Docker. Detalhes em [web/README.md](web/README.md).

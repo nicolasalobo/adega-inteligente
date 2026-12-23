@@ -85,7 +85,9 @@ A estrutura 0001–0014 já está aplicada no branch de desenvolvimento. Não re
 npm run db:migrate
 ```
 
-As migrations aditivas 0010–0013 criam a janela de consumo, reforçam a proteção de garrafas e habilitam a edição da ficha no banco. Foram aplicadas ao ambiente de desenvolvimento, após validação em PostgreSQL temporário; não foram aplicadas em produção. Após a aplicação, o teste de autenticação, operações de estoque e isolamento entre duas contas passou no Neon de desenvolvimento.
+As migrations 0010–0014 criam a janela de consumo, reforçam a proteção de garrafas, habilitam a edição da ficha e configuram o início guiado. A estrutura 0001–0014 foi aplicada ao desenvolvimento e, com autorização específica, à branch de produção `br-bold-band-bekpj4x6`. Em produção foram conferidos o registro das 14 migrations e a proteção por linha das tabelas da aplicação. Os testes de autenticação, operações de estoque e isolamento entre duas contas foram executados no Neon de desenvolvimento.
+
+A aplicação está publicada em [adega-inteligente-liard.vercel.app](https://adega-inteligente-liard.vercel.app/). A entrada e a demonstração foram conferidas no Chrome. A entrega de e-mails, o uso com uma conta real e a instalação em aparelho físico ainda precisam de validação. O Neon recomenda um provedor de e-mail próprio para produção.
 
 Mantenha `DATABASE_URL` local e privada. O app normal só precisa de `NEXT_PUBLIC_NEON_DATABASE_URL`.
 
