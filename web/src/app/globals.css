@@ -460,8 +460,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   .brand-mark { width: 33px; height: 33px; }
   .nav-item { width: 44px; height: 44px; }
   .topbar { padding: 0 13px; }
-  .topbar-note { max-width: 158px; gap: 6px; overflow: hidden; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
-  .topbar-right { gap: 9px; }
+  .topbar-note { display: none; }
+  .breadcrumbs { min-width: 0; overflow: hidden; white-space: nowrap; }
+  .breadcrumbs > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .topbar-right { gap: 9px; flex: 0 0 auto; }
   .profile-button { width: 26px; height: 26px; }
   .content-wrap { padding: 22px 12px 14px; }
   .page-heading { align-items: flex-start; flex-direction: column; gap: 14px; margin-bottom: 18px; }
