@@ -227,7 +227,7 @@ export default function Home() {
 
   if (dataMode === "checking" || (dataMode === "local" && !store.hydrated)) return <ConnectionStateScreen title="Abrindo sua adega" message="Estamos carregando suas prateleiras." />;
   if (dataMode === "signed-out" && neonClient) {
-    return <AuthScreen client={neonClient} onAuthenticated={(user) => store.loadRemoteCellar(neonClient, user)} />;
+    return <AuthScreen client={neonClient} onAuthenticated={(user) => store.loadRemoteCellar(neonClient, user)} onOpenDemo={openLocalDemo} />;
   }
   if (dataMode === "error") return <ConnectionErrorScreen message={store.connectionError} onOpenDemo={openLocalDemo} />;
   if (store.setupPending || (dataMode === "local" && showLocalSetup)) {
@@ -252,13 +252,15 @@ export default function Home() {
         <header className="topbar">
           <div className="breadcrumbs"><span>{store.cellarName}</span><span className="breadcrumb-slash">/</span><strong>{view === "map" ? "Mapa" : view === "history" ? "Histórico" : "Vinhos"}</strong></div>
           <div className="topbar-right">
-            <span className="topbar-note"><span className="status-pulse" /> {isRemote ? "Sincronizado com sua conta" : "Seus dados estão neste dispositivo"}</span>
+            <span className="topbar-note"><span className="status-pulse" /> {isRemote ? "Sincronizado com sua conta" : store.isDemo ? "Demonstração temporária" : "Seus dados estão neste dispositivo"}</span>
             <InstallAppButton />
-            <button className="profile-button" aria-label={isRemote ? `Sair da conta ${store.accountEmail}` : "Perfil da demonstração local"} title={isRemote ? "Sair da conta" : "Demonstração local"} onClick={() => { if (isRemote) void signOut(); }}>{isRemote ? (store.accountEmail[0]?.toLocaleUpperCase("pt-BR") ?? "V") : "N"}</button>
+            {store.isDemo ? <button type="button" className="install-app-button" onClick={store.closeLocalDemo}>Voltar ao login</button> :
+              <button className="profile-button" aria-label={isRemote ? `Sair da conta ${store.accountEmail}` : "Perfil da demonstração local"} title={isRemote ? "Sair da conta" : "Demonstração local"} onClick={() => { if (isRemote) void signOut(); }}>{isRemote ? (store.accountEmail[0]?.toLocaleUpperCase("pt-BR") ?? "V") : "N"}</button>}
           </div>
         </header>
 
         <div className="content-wrap">
+          {store.isDemo && <p className="demo-notice" role="status">Demonstração com dados fictícios. As alterações são temporárias e não são enviadas ao servidor.</p>}
           <section className="page-heading">
             <div>
               <div className="eyebrow"><span className="eyebrow-line" /> SUA COLEÇÃO, BEM CUIDADA</div>

@@ -9,9 +9,11 @@ import { authMessage } from "@/lib/auth-messages";
 export function AuthScreen({
   client,
   onAuthenticated,
+  onOpenDemo,
 }: {
   client: NeonBrowserClient;
   onAuthenticated: (user: { id: string; email?: string | null }) => Promise<void>;
+  onOpenDemo: () => void;
 }) {
   const [mode, setMode] = useState<"sign-in" | "sign-up" | "forgot">("sign-in");
   const [email, setEmail] = useState("");
@@ -82,6 +84,7 @@ export function AuthScreen({
         </form>
         {mode === "sign-in" && <button className="auth-forgot" disabled={busy} onClick={() => { setMode("forgot"); setPassword(""); setError(""); setMessage(""); }}>Esqueci minha senha</button>}
         <div className="auth-switch">{mode === "sign-in" ? "Ainda não tem conta?" : mode === "sign-up" ? "Já tem uma conta?" : ""}<button disabled={busy} onClick={() => { setMode(mode === "sign-in" ? "sign-up" : "sign-in"); setPassword(""); setError(""); setMessage(""); }}>{mode === "sign-in" ? "Criar conta" : "Fazer login"}</button></div>
+        {mode === "sign-in" && <button type="button" className="auth-demo-button" disabled={busy} onClick={onOpenDemo}>Explorar demonstração</button>}
         <div className="auth-footnote"><span className="local-status-dot" /> Seus vinhos ficam privados na sua conta.</div>
       </section>
       <p className="auth-bottom-note">Cadastro manual disponível desde o primeiro acesso.</p>

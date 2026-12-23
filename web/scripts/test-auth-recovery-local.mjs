@@ -33,6 +33,13 @@ try {
     return route.fulfill({ status: 200, headers, json: url.pathname.endsWith("get-session") ? null : { status: true } });
   });
   await page.goto(origin);
+  await page.getByRole("button", { name: "Explorar demonstração" }).click();
+  await page.getByRole("status").filter({ hasText: "Demonstração com dados fictícios" }).waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem("adega-inteligente:local-prototype:v1")), null, "A demonstração temporária não deve gravar a coleção.");
+  await page.getByLabel("Buscar vinho na adega").fill("Pinot Noir");
+  await page.getByText("Pinot Noir", { exact: true }).first().waitFor();
+  await page.getByRole("button", { name: "Voltar ao login" }).click();
+  await page.getByRole("button", { name: "Entrar na adega" }).waitFor();
   await page.getByRole("button", { name: "Esqueci minha senha" }).click();
   await page.getByLabel("E-mail").fill("cliente@example.test");
   await page.getByRole("button", { name: "Enviar link" }).click();

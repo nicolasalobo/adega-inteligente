@@ -29,6 +29,7 @@ const localRepository = createLocalRepository();
 export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
   const [cellar, setCellar] = useState<CellarState>(() => createExampleCellar());
   const [hydrated, setHydrated] = useState(false);
+  const [isDemo, setIsDemo] = useState(false);
   const [dataMode, setDataMode] = useState<DataMode>(hasNeonConfig ? "checking" : "local");
   const [neonClient, setNeonClient] = useState<NeonBrowserClient | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
@@ -77,6 +78,7 @@ export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
         }
         void loadRemoteCellar(client, data.user);
       }).catch((error: unknown) => {
+        setNeonClient(client);
         setConnectionError(error instanceof Error ? error.message : "Não foi possível conectar ao Neon.");
         setDataMode("error");
         setHydrated(true);
@@ -96,8 +98,8 @@ export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
   }, [loadRemoteCellar]);
 
   useEffect(() => {
-    if (dataMode === "local" && hydrated) writeStoredCellar(cellar);
-  }, [cellar, dataMode, hydrated]);
+    if (dataMode === "local" && hydrated && !isDemo) writeStoredCellar(cellar);
+  }, [cellar, dataMode, hydrated, isDemo]);
 
   const repository: CellarRepository | null = useMemo(() => {
     if (dataMode !== "remote") return localRepository;
@@ -183,11 +185,18 @@ export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
   }
 
   function openLocalDemo() {
-    const demoCellar = readStoredCellar() ?? createExampleCellar();
+    const demoCellar = createExampleCellar();
+    setIsDemo(true);
     setCellar(demoCellar);
     onReplacedRef.current(demoCellar);
     setAccount(null);
     setDataMode("local");
+  }
+
+  function closeLocalDemo() {
+    setIsDemo(false);
+    setDataMode("signed-out");
+    setCellar(createExampleCellar());
   }
 
   async function signOut() {
@@ -206,6 +215,7 @@ export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
     cellar,
     hydrated,
     dataMode,
+    isDemo,
     neonClient,
     connectionError,
     accountEmail: account?.email ?? "",
@@ -214,6 +224,7 @@ export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
     accountUserId: account?.userId ?? null,
     loadRemoteCellar,
     openLocalDemo,
+    closeLocalDemo,
     resetExample,
     signOut,
     completeSetup,
