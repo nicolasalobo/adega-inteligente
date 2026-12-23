@@ -39,6 +39,7 @@ export type Movement = { id: string; bottleId: string; wineId: string; type: "mo
 export type Review = { bottleId: string; wineId: string; rating: number | null; comment: string | null };
 export type WineBarcode = { wineId: string; ean13: string };
 export type CellarState = {
+  name?: string;
   movements?: Movement[];
   reviews?: Review[];
   shelves: Shelf[];

@@ -7,6 +7,7 @@ import { AppSidebar, type View } from "@/components/AppSidebar";
 import { AuthScreen } from "@/components/AuthScreen";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { CellarMap } from "@/components/CellarMap";
+import { CellarSetupWizard } from "@/components/CellarSetupWizard";
 import { CellarStatsRow } from "@/components/CellarStatsRow";
 import { ConnectionErrorScreen, ConnectionStateScreen } from "@/components/ConnectionScreens";
 import { HistoryView } from "@/components/HistoryView";
@@ -18,6 +19,7 @@ import { WineEditor } from "@/components/WineEditor";
 import { useCellar } from "@/hooks/useCellar";
 import { positionKey, type Bottle, type CellarState, type Shelf, type Wine } from "@/lib/cellar";
 import type { BarcodeAssociation, ShelfInput } from "@/lib/cellar-repository";
+import type { CellarSetup } from "@/lib/cellar-setup";
 import { filterOptions, findWines, type BottleLocation } from "@/lib/find";
 import { urgentDrinkingWineCount, winesReadyToDrink } from "@/lib/drinking-window";
 import { normalizeEan13 } from "@/lib/identification/ean13";
@@ -47,6 +49,7 @@ export default function Home() {
   const [showAddBottle, setShowAddBottle] = useState(false);
   const [preferredPositionKey, setPreferredPositionKey] = useState<string | null>(null);
   const [showAddShelf, setShowAddShelf] = useState(false);
+  const [showLocalSetup, setShowLocalSetup] = useState(false);
   const [editingShelf, setEditingShelf] = useState<Shelf | null>(null);
   const [toast, setToast] = useState("");
   const [reviewingBottle, setReviewingBottle] = useState<Bottle | null>(null);
@@ -123,6 +126,13 @@ export default function Home() {
     setSelectedPosition(null);
     setShowAddShelf(false);
     setToast("Prateleira criada");
+  }
+
+  async function completeSetup(setup: CellarSetup | null) {
+    await store.completeSetup(setup);
+    setShowLocalSetup(false);
+    setView("map");
+    if (setup) setToast("Adega configurada");
   }
 
   async function updateShelf(shelfId: string, input: ShelfInput) {
@@ -226,6 +236,9 @@ export default function Home() {
     return <AuthScreen client={neonClient} onAuthenticated={(user) => store.loadRemoteCellar(neonClient, user)} />;
   }
   if (dataMode === "error") return <ConnectionErrorScreen message={store.connectionError} onOpenDemo={openLocalDemo} />;
+  if (store.setupPending || (dataMode === "local" && showLocalSetup)) {
+    return <CellarSetupWizard initialName={store.cellarName} local={dataMode === "local"} onClose={dataMode === "local" ? () => setShowLocalSetup(false) : undefined} onSave={completeSetup} />;
+  }
   if (!activeShelf) return null;
 
   return (
@@ -243,7 +256,7 @@ export default function Home() {
 
       <main className="main-content" id="inicio">
         <header className="topbar">
-          <div className="breadcrumbs"><span>Minha adega</span><span className="breadcrumb-slash">/</span><strong>{view === "map" ? "Mapa" : view === "history" ? "Histórico" : "Vinhos"}</strong></div>
+          <div className="breadcrumbs"><span>{store.cellarName}</span><span className="breadcrumb-slash">/</span><strong>{view === "map" ? "Mapa" : view === "history" ? "Histórico" : "Vinhos"}</strong></div>
           <div className="topbar-right">
             <span className="topbar-note"><span className="status-pulse" /> {isRemote ? "Sincronizado com sua conta" : "Seus dados estão neste dispositivo"}</span>
             <button className="profile-button" aria-label={isRemote ? `Sair da conta ${store.accountEmail}` : "Perfil da demonstração local"} title={isRemote ? "Sair da conta" : "Demonstração local"} onClick={() => { if (isRemote) void signOut(); }}>{isRemote ? (store.accountEmail[0]?.toLocaleUpperCase("pt-BR") ?? "V") : "N"}</button>
@@ -288,6 +301,7 @@ export default function Home() {
                 </label>
                 <button type="button" className="secondary-button collection-scanner-button" onClick={() => setSearchScannerOpen(true)} aria-label="Ler código para encontrar vinho"><Camera size={16} /> Ler código</button>
                 {view === "map" && <>
+                  {dataMode === "local" && <button className="secondary-button" onClick={() => setShowLocalSetup(true)}><Settings2 size={15} /> Configurar adega</button>}
                   <button className="secondary-button" onClick={() => setEditingShelf(activeShelf)}><Pencil size={15} /> Editar prateleira</button>
                   <button className="secondary-button" onClick={() => setShowAddShelf(true)}><Settings2 size={16} /> Nova prateleira</button>
                 </>}

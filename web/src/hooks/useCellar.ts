@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createExampleCellar, type Bottle, type CellarState, type Shelf } from "@/lib/cellar";
 import type { BarcodeAssociation, CellarRepository, CellarUpdate, ShelfInput } from "@/lib/cellar-repository";
+import { validateCellarSetup, type CellarSetup } from "@/lib/cellar-setup";
 import { createLocalRepository, readStoredCellar, writeStoredCellar } from "@/lib/local/local-repository";
 import type { MoveTarget } from "@/lib/move";
 import { ensureRemoteCellar, fetchCellarInventory } from "@/lib/neon/cellar-data";
@@ -15,7 +16,7 @@ import { validateWineEdit } from "@/lib/wine-edit";
 
 export type DataMode = "checking" | "signed-out" | "local" | "remote" | "error";
 export type AuthUser = { id: string; email?: string | null };
-type Account = { cellarId: string; email: string; userId: string };
+type Account = { cellarId: string; email: string; userId: string; name: string; setupPending: boolean };
 
 const localRepository = createLocalRepository();
 
@@ -39,11 +40,11 @@ export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
     setDataMode("checking");
     setConnectionError("");
     try {
-      const cellarId = await ensureRemoteCellar(client, user.id);
-      const inventory = await fetchCellarInventory(client, cellarId);
+      const remote = await ensureRemoteCellar(client);
+      const inventory = await fetchCellarInventory(client, remote.cellarId);
       setCellar(inventory);
       onReplacedRef.current(inventory);
-      setAccount({ cellarId, email: user.email ?? "", userId: user.id });
+      setAccount({ ...remote, email: user.email ?? "", userId: user.id });
       setDataMode("remote");
       setHydrated(true);
     } catch (error) {
@@ -110,6 +111,28 @@ export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
 
   function applyUpdate(update: CellarUpdate) {
     setCellar(update);
+  }
+
+  async function completeSetup(setup: CellarSetup | null) {
+    const invalid = setup && validateCellarSetup(setup);
+    if (invalid) throw new Error(invalid);
+    try {
+      const update = await requireRepository().completeSetup(setup);
+      const next = update(cellar);
+      setCellar(next);
+      onReplacedRef.current(next);
+    } catch (error) {
+      // Another device may have finished the guide while this one was open.
+      if (neonClient && account) {
+        const remote = await ensureRemoteCellar(neonClient);
+        if (!remote.setupPending) {
+          await loadRemoteCellar(neonClient, { id: account.userId, email: account.email });
+          return;
+        }
+      }
+      throw error;
+    }
+    if (account) setAccount({ ...account, name: setup?.name ?? account.name, setupPending: false });
   }
 
   async function addBottles(draft: WineDraft, shelf: Shelf, positions: PositionDraft[], barcode?: BarcodeAssociation | null) {
@@ -186,11 +209,14 @@ export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
     neonClient,
     connectionError,
     accountEmail: account?.email ?? "",
+    cellarName: account?.name ?? cellar.name ?? "Minha adega",
+    setupPending: account?.setupPending ?? false,
     accountUserId: account?.userId ?? null,
     loadRemoteCellar,
     openLocalDemo,
     resetExample,
     signOut,
+    completeSetup,
     addBottles,
     addShelf,
     updateShelf,

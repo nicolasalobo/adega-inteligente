@@ -93,39 +93,16 @@ export async function fetchCellarInventory(client: NeonBrowserClient, cellarId: 
   return { shelves, wines, bottles, movements, reviews, barcodes };
 }
 
-/**
- * Garante que a conta tem uma adega e pelo menos uma prateleira.
- * No primeiro acesso cria "Minha adega" com a prateleira livre "Adega principal" (5 × 10).
- */
-export async function ensureRemoteCellar(client: NeonBrowserClient, ownerId: string) {
-  const cellarResult = await client.from("cellars").select("id,name").maybeSingle();
-  if (cellarResult.error) throw cellarResult.error;
-  let remoteCellar = cellarResult.data;
-
-  if (!remoteCellar) {
-    const createCellarResult = await client
-      .from("cellars")
-      .insert({ owner_id: ownerId, name: "Minha adega" })
-      .select("id,name")
-      .single();
-    if (createCellarResult.error) throw createCellarResult.error;
-    remoteCellar = createCellarResult.data;
+/** Creates the cellar and starter shelf in one transaction, or opens the existing one. */
+export async function ensureRemoteCellar(client: NeonBrowserClient) {
+  const { data, error } = await client.rpc("open_cellar");
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42883") throw new Error("A configuração da adega ainda está sendo atualizada. Tente novamente mais tarde.");
+    throw new Error(error.message || "Não foi possível abrir a adega.");
   }
-
-  const shelvesResult = await client.from("shelves").select("id").eq("cellar_id", remoteCellar.id).limit(1);
-  if (shelvesResult.error) throw shelvesResult.error;
-  if (!shelvesResult.data?.length) {
-    const createShelfResult = await client.from("shelves").insert({
-      cellar_id: remoteCellar.id,
-      name: "Adega principal",
-      row_count: 5,
-      column_count: 10,
-      organization: "free",
-    });
-    if (createShelfResult.error) throw createShelfResult.error;
-  }
-
-  return remoteCellar.id as string;
+  const row = (Array.isArray(data) ? data[0] : data) as { cellar_id: string; cellar_name: string; setup_pending: boolean } | null;
+  if (!row?.cellar_id) throw new Error("Não foi possível identificar sua adega.");
+  return { cellarId: row.cellar_id, name: row.cellar_name, setupPending: row.setup_pending };
 }
 
 /** Token da sessão para chamar as rotas do próprio app (WineAPI, identificação). Lança `missingMessage` sem sessão. */

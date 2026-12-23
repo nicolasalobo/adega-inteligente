@@ -32,6 +32,14 @@ export function createNeonRepository(client: NeonBrowserClient, cellarId: string
   }
 
   return {
+    async completeSetup(setup) {
+      const { error } = await client.rpc("complete_cellar_setup", { p_cellar_id: cellarId, p_config: setup });
+      if (error) {
+        if (error.code === "23514") throw new Error("A adega já foi alterada em outra sessão. Seus dados foram preservados. Abra a adega e edite as prateleiras existentes.");
+        throw new Error(error.message || "Não foi possível configurar a adega.");
+      }
+      return reload();
+    },
     async addBottles(draft, shelf, positions, barcode) {
       if (draft.drinkFromYear != null || draft.drinkUntilYear != null) await requireDrinkingWindowSupport();
       const rpc = barcode ? "register_wine_bottles_with_barcode" : "register_wine_bottles";
