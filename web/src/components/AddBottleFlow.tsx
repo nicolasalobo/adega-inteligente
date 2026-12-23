@@ -11,6 +11,7 @@ import { findWines, noFilters } from "@/lib/find";
 import { criterionLabel, type Bottle, type Shelf, type Wine } from "@/lib/cellar";
 import type { BarcodeAssociation } from "@/lib/cellar-repository";
 import type { IdentificationCandidate } from "@/lib/identification/contracts";
+import { manualBarcodeAssociation } from "@/lib/identification/barcode-association";
 import { requireAccessToken } from "@/lib/neon/cellar-data";
 import type { NeonBrowserClient } from "@/lib/neon/client";
 import {
@@ -43,6 +44,8 @@ export function AddBottleFlow({
   canIdentify,
   initialShelfId,
   initialPositionKey,
+  initialQuery = "",
+  initialEan = "",
   onClose,
   onSave,
 }: {
@@ -53,11 +56,13 @@ export function AddBottleFlow({
   canIdentify: boolean;
   initialShelfId: string;
   initialPositionKey: string | null;
+  initialQuery?: string;
+  initialEan?: string;
   onClose: () => void;
   onSave: (draft: WineDraft, shelf: Shelf, positions: PositionDraft[], barcode?: BarcodeAssociation | null) => void | Promise<void>;
 }) {
   const [draft, setDraft] = useState<WineDraft>(blankWine);
-  const [catalogQuery, setCatalogQuery] = useState("");
+  const [catalogQuery, setCatalogQuery] = useState(initialQuery);
   const [catalogResults, setCatalogResults] = useState<WineCatalogCandidate[]>([]);
   const [existingResults, setExistingResults] = useState<Wine[]>([]);
   const [catalogMessage, setCatalogMessage] = useState("");
@@ -74,7 +79,7 @@ export function AddBottleFlow({
   const [vintageConfirmed, setVintageConfirmed] = useState(false);
   const [vintageFromCatalog, setVintageFromCatalog] = useState(false);
   const [confirmedDuplicateId, setConfirmedDuplicateId] = useState("");
-  const [barcodeAssociation, setBarcodeAssociation] = useState<BarcodeAssociation | null>(null);
+  const [barcodeAssociation, setBarcodeAssociation] = useState<BarcodeAssociation | null>(() => manualBarcodeAssociation(initialEan, true));
   const [confirmBarcodeAssociation, setConfirmBarcodeAssociation] = useState(false);
   const shelf = shelves.find((item) => item.id === shelfId) ?? shelves[0];
   const normalizedDraft = { ...draft, country: countryForShelf(draft.country, shelf) };
@@ -265,6 +270,7 @@ export function AddBottleFlow({
         <form onSubmit={submit}>
           <BarcodeIdentification
             client={neonClient}
+            initialEan={initialEan}
             canPersist={true}
             canLookup={canIdentify}
             onAssociationChange={(association) => {

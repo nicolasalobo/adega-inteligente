@@ -54,6 +54,25 @@ try {
     await page.getByLabel("Buscar vinho na adega").fill("");
     let taps = 0;
 
+    // Uma busca sem resultados leva o termo ao cadastro, inclusive no celular.
+    await page.getByLabel("Buscar vinho na adega").fill("Vinho desconhecido");
+    const nameRegistration = page.getByRole("button", { name: "Buscar este nome no cadastro" });
+    await nameRegistration.waitFor();
+    if (viewport.width === 390) {
+      const height = await nameRegistration.evaluate(element => element.getBoundingClientRect().height);
+      assert.ok(height >= 44, "a ação de cadastro deve ser fácil de tocar");
+    }
+    await nameRegistration.click();
+    const addDialog = page.getByRole("dialog", { name: "Adicionar à adega" });
+    assert.equal(await addDialog.getByLabel("Nome, produtor ou safra").inputValue(), "Vinho desconhecido");
+    await addDialog.getByRole("button", { name: "Fechar" }).click();
+    await page.getByLabel("Buscar vinho na adega").fill("8436559528924");
+    await page.getByRole("button", { name: "Cadastrar com este código" }).click();
+    assert.equal(await addDialog.getByLabel("EAN-13", { exact: true }).inputValue(), "8436559528924");
+    await addDialog.getByText(/Conferi no rótulo: ao salvar, associar/).waitFor();
+    await addDialog.getByRole("button", { name: "Fechar" }).click();
+    await page.getByLabel("Buscar vinho na adega").fill("");
+
     await page.getByRole("button", { name: "Meus vinhos" }).click(); taps += 1;
     await page.getByLabel("Buscar vinho na adega").fill("franca");
     await page.getByText("Pinot Noir", { exact: true }).waitFor();

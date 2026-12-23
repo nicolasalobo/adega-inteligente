@@ -38,16 +38,18 @@ export function BarcodeIdentification({
   client,
   canPersist,
   canLookup,
+  initialEan = "",
   onSelect,
   onAssociationChange,
 }: {
   client: NeonBrowserClient | null;
   canPersist: boolean;
   canLookup: boolean;
+  initialEan?: string;
   onSelect: (candidate: IdentificationCandidate) => void;
   onAssociationChange: (choice: AssociationChoice | null) => void;
 }) {
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(initialEan);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
