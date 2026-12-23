@@ -1,3 +1,9 @@
+export function isAuthConnectionError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const value = error as { status?: unknown; message?: unknown };
+  return value.status === 0 || /failed to fetch|fetch failed|network|connection|load failed/i.test(String(value.message ?? ""));
+}
+
 export function authMessage(error: unknown): string {
   const value = typeof error === "object" && error !== null ? error as { code?: unknown; message?: unknown; status?: unknown } : {};
   const code = String(value.code ?? "").toLowerCase();

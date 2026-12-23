@@ -10,10 +10,12 @@ export function AuthScreen({
   client,
   onAuthenticated,
   onOpenDemo,
+  connectionWarning,
 }: {
   client: NeonBrowserClient;
   onAuthenticated: (user: { id: string; email?: string | null }) => Promise<void>;
   onOpenDemo: () => void;
+  connectionWarning?: string;
 }) {
   const [mode, setMode] = useState<"sign-in" | "sign-up" | "forgot">("sign-in");
   const [email, setEmail] = useState("");
@@ -75,6 +77,7 @@ export function AuthScreen({
         <div className="eyebrow"><span className="eyebrow-line" /> SUA COLEÇÃO, BEM CUIDADA</div>
         <h1>{mode === "sign-in" ? "Que bom ter você de volta." : mode === "forgot" ? "Recuperar senha" : "Sua adega começa aqui."}</h1>
         <p className="auth-intro">{mode === "sign-in" ? "Entre para abrir seu mapa e encontrar cada garrafa." : mode === "forgot" ? "Informe seu e-mail para receber um link de recuperação." : "Crie sua conta para guardar a coleção com segurança."}</p>
+        {connectionWarning && <div className="auth-connection-warning" role="status"><p>{connectionWarning}</p><button type="button" onClick={() => window.location.reload()}>Tentar novamente</button></div>}
         <form className="auth-form" onSubmit={submit}>
           <label className="field"><span>E-mail</span><input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="voce@exemplo.com" required /></label>
           {mode !== "forgot" && <label className="field"><span>Senha</span><input type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Pelo menos 8 caracteres" minLength={8} maxLength={128} required /></label>}
