@@ -67,6 +67,8 @@ Fontes de referência dos códigos testados: EAN `7892500022445` aparece como Vi
 
 ## Instalação no celular
 
+Na tela de entrada, **Explorar demonstração** abre uma adega fictícia sem criar conta. As alterações são temporárias, ficam apenas na memória da página e desaparecem ao voltar ao login ou recarregar. A demonstração permite apresentar o mapa, a busca e o cadastro manual. Consultas a catálogos externos exigem uma conta conectada.
+
 Na tela da adega, use **Instalar app**. O Chrome pode apresentar a instalação do próprio navegador. No iPhone ou iPad, abra no Safari e use **Compartilhar → Adicionar à Tela de Início**. A instalação exige HTTPS em produção. Sem internet, o app mostra um aviso e permite tentar novamente. Os dados da conta permanecem no servidor e precisam de conexão para consulta e alteração.
 
 Após `npm run build`, `npm run test:pwa-offline` verifica no Chrome a orientação de instalação, o aviso sem conexão e a reconexão. A instalação em um aparelho físico ainda precisa ser validada.

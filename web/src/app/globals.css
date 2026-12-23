@@ -162,6 +162,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .install-help { max-width: 430px; }
 .install-help p { color: #665d54; font-size: 14px; line-height: 1.5; }
 .install-help p svg { vertical-align: middle; }
+.auth-demo-button { display: block; width: 100%; min-height: 44px; margin: 8px 0; border: 1px solid #e8e2d8; border-radius: 9px; background: #fffefa; color: #713641; font-size: 14px; font-weight: 600; cursor: pointer; }
+.demo-notice { padding: 10px 12px; border: 1px solid #e4d5bd; border-radius: 9px; background: #fbf3e5; color: #66523b; font-size: 13px; line-height: 1.5; }
 .search-clear:hover { color: var(--wine); }
 
 .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 276px; }
