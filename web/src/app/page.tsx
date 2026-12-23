@@ -6,6 +6,7 @@ import { AddBottleFlow } from "@/components/AddBottleFlow";
 import { AppSidebar, type View } from "@/components/AppSidebar";
 import { AuthScreen } from "@/components/AuthScreen";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
+import { MoveBottleModal, RemoveBottleModal } from "@/components/BottleActionModal";
 import { CellarMap } from "@/components/CellarMap";
 import { CellarSetupWizard } from "@/components/CellarSetupWizard";
 import { CellarStatsRow } from "@/components/CellarStatsRow";
@@ -23,9 +24,9 @@ import type { CellarSetup } from "@/lib/cellar-setup";
 import { filterOptions, findWines, type BottleLocation } from "@/lib/find";
 import { urgentDrinkingWineCount, winesReadyToDrink } from "@/lib/drinking-window";
 import { normalizeEan13 } from "@/lib/identification/ean13";
-import { moveDestinationText, planMove } from "@/lib/move";
+import type { MoveTarget } from "@/lib/move";
 import type { PositionDraft } from "@/lib/shelf";
-import { bottlesByCountry, cellarStats, formatAverageRating, MAX_REMOVAL_REASON_LENGTH } from "@/lib/stats";
+import { bottlesByCountry, cellarStats, formatAverageRating } from "@/lib/stats";
 import type { WineDraft } from "@/lib/wine";
 
 function subscribeToYearChange(notify: () => void) {
@@ -53,6 +54,8 @@ export default function Home() {
   const [editingShelf, setEditingShelf] = useState<Shelf | null>(null);
   const [toast, setToast] = useState("");
   const [reviewingBottle, setReviewingBottle] = useState<Bottle | null>(null);
+  const [movingBottle, setMovingBottle] = useState<Bottle | null>(null);
+  const [removingBottle, setRemovingBottle] = useState<Bottle | null>(null);
   const [editingWine, setEditingWine] = useState<Wine | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
 
@@ -141,36 +144,16 @@ export default function Home() {
     setToast("Prateleira atualizada");
   }
 
-  async function moveBottle(bottle: Bottle) {
-    const shelf = cellar.shelves.find((item) => item.id === bottle.shelfId);
-    if (!shelf) return;
-    const destination = window.prompt(`Mover ${wineById.get(bottle.wineId)?.name ?? "garrafa"}. Informe destino como prateleira/linha/coluna. Prateleiras: ${cellar.shelves.map((item) => item.name).join(", ")}`, moveDestinationText(shelf, bottle));
-    if (!destination) return;
-    const plan = planMove(cellar, bottle, shelf, destination);
-    if (!plan.ok) { setToast(plan.message); return; }
-    if (plan.occupant && !window.confirm("Esta posição está ocupada. Deseja trocar as duas garrafas?")) return;
-    try {
-      await store.moveBottle(bottle, plan.target, plan.occupant);
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Não foi possível mover a garrafa.");
-      return;
-    }
-    setActiveShelfId(plan.target.shelf.id);
-    setSelectedPosition(positionKey(plan.target.shelf.id, plan.target.row, plan.target.column));
+  async function moveBottle(bottle: Bottle, target: MoveTarget, occupant?: Bottle) {
+    await store.moveBottle(bottle, target, occupant);
+    setActiveShelfId(target.shelf.id);
+    setSelectedPosition(positionKey(target.shelf.id, target.row, target.column));
+    setMovingBottle(null);
     setToast("Garrafa movida; movimentação registrada.");
   }
 
-  async function removeBottle(bottle: Bottle) {
-    const reason = window.prompt("Motivo da retirada (opcional):");
-    if (reason === null) return;
-    if (reason.length > MAX_REMOVAL_REASON_LENGTH) { setToast("O motivo deve ter no máximo 2000 caracteres."); return; }
-    if (!window.confirm("Confirmar a retirada desta garrafa da adega?")) return;
-    try {
-      await store.removeBottle(bottle, reason);
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Não foi possível retirar a garrafa.");
-      return;
-    }
+  async function removeBottle(bottle: Bottle, reason: string) {
+    await store.removeBottle(bottle, reason);
     setSelectedPosition(null);
     setToast("Retirada registrada; posição liberada.");
   }
@@ -337,8 +320,8 @@ export default function Home() {
                   onClose={() => setSelectedPosition(null)}
                   onReview={setReviewingBottle}
                   onEditWine={setEditingWine}
-                  onMove={(bottle) => void moveBottle(bottle)}
-                  onRemove={(bottle) => void removeBottle(bottle)}
+                  onMove={setMovingBottle}
+                  onRemove={setRemovingBottle}
                   onAddHere={openBottleModal}
                 />}
               />
@@ -371,6 +354,11 @@ export default function Home() {
       {searchScannerOpen && <BarcodeScanner onCancel={() => setSearchScannerOpen(false)} onDetected={(ean13) => { setSearchScannerOpen(false); setSearch(ean13); setCountryFilter(null); setGrapeFilter(null); setReadyOnly(false); setView("wines"); }} />}
       {showAddShelf && <ShelfEditor onClose={() => setShowAddShelf(false)} onSave={addShelf} />}
       {reviewingBottle && <ReviewModal bottleName={wineById.get(reviewingBottle.wineId)?.name ?? "Garrafa"} review={(cellar.reviews ?? []).find(item => item.bottleId === reviewingBottle.id)} onClose={() => setReviewingBottle(null)} onSave={(rating, comment) => saveReview(reviewingBottle, rating, comment)} />}
+      {movingBottle && <MoveBottleModal cellar={cellar} bottle={movingBottle} onClose={() => setMovingBottle(null)} onSave={(target, occupant) => moveBottle(movingBottle, target, occupant)} />}
+      {removingBottle && <RemoveBottleModal wineName={wineById.get(removingBottle.wineId)?.name ?? "Garrafa"}
+        location={`${cellar.shelves.find(shelf => shelf.id === removingBottle.shelfId)?.name ?? "Prateleira"} · Linha ${removingBottle.row} · Coluna ${removingBottle.column}`}
+        onClose={() => setRemovingBottle(null)} onRemove={reason => removeBottle(removingBottle, reason)}
+        onReview={() => { setReviewingBottle(removingBottle); setRemovingBottle(null); }} />}
       {editingWine && <WineEditor key={editingWine.id} wine={editingWine} shelves={cellar.shelves} bottles={cellar.bottles} onClose={() => setEditingWine(null)} onSave={(draft) => updateWine(editingWine.id, draft)} />}
       {editingShelf && <ShelfEditor key={editingShelf.id} shelf={editingShelf} onClose={() => setEditingShelf(null)} onSave={(shelf) => updateShelf(editingShelf.id, shelf)} />}
       {toast && <div className="toast-message" role="status"><span><Check size={15} /></span>{toast}</div>}

@@ -31,6 +31,17 @@ export function parseMoveDestination(input: string, shelves: Shelf[]): MoveTarge
 export function planMove(cellar: CellarState, bottle: Bottle, sourceShelf: Shelf, destinationInput: string): MovePlan {
   const target = parseMoveDestination(destinationInput, cellar.shelves);
   if (!target) return { ok: false, message: "Destino inválido. Use nome da prateleira/linha/coluna." };
+  return planMoveToTarget(cellar, bottle, sourceShelf, target);
+}
+
+/** Validates a destination selected in the interface, including both sides of a swap. */
+export function planMoveToTarget(cellar: CellarState, bottle: Bottle, sourceShelf: Shelf, destination: MoveTarget): MovePlan {
+  const shelf = cellar.shelves.find(item => item.id === destination.shelf.id);
+  if (!shelf || !Number.isInteger(destination.row) || !Number.isInteger(destination.column)
+    || destination.row < 1 || destination.row > shelf.rows || destination.column < 1 || destination.column > shelf.columns) {
+    return { ok: false, message: "Escolha uma posição válida na prateleira." };
+  }
+  const target = { ...destination, shelf };
   if (target.shelf.id === bottle.shelfId && target.row === bottle.row && target.column === bottle.column) {
     return { ok: false, message: "A garrafa já está nessa posição." };
   }

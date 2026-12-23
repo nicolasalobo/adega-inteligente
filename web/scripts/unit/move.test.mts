@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { moveDestinationText, parseMoveDestination, planMove } from "../../src/lib/move";
+import { moveDestinationText, parseMoveDestination, planMove, planMoveToTarget } from "../../src/lib/move";
 import { bottle, cellar, countryColumnsShelf, freeShelf, wine } from "./fixtures";
 
 test("destino é lido como prateleira/linha/coluna, sem diferenciar maiúsculas", () => {
@@ -46,4 +46,12 @@ test("destino ocupado vira troca, e as duas garrafas precisam caber", () => {
   const frenchInFree = bottle({ id: "d", wineId: "w2", shelfId: "s1", row: 2, column: 1 });
   const state3 = cellar({ wines: [wine(), french], bottles: [argentine, frenchInFree] });
   assert.equal(planMove(state3, frenchInFree, freeShelf, "Por país/1/2").ok, false, "francês não pode ir para a coluna da Argentina");
+});
+
+test("destino selecionado usa o ID da prateleira e valida limites atuais", () => {
+  const state = cellar({ bottles: [bottle()] });
+  const source = state.bottles[0];
+  assert.equal(planMoveToTarget(state, source, freeShelf, { shelf: freeShelf, row: 2, column: 3 }).ok, true);
+  assert.equal(planMoveToTarget(state, source, freeShelf, { shelf: { ...freeShelf, rows: 99 }, row: 99, column: 1 }).ok, false);
+  assert.equal(planMoveToTarget(state, source, freeShelf, { shelf: { ...freeShelf, id: "missing" }, row: 1, column: 1 }).ok, false);
 });
