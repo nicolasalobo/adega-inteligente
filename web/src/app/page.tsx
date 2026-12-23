@@ -227,7 +227,7 @@ export default function Home() {
 
   if (dataMode === "checking" || (dataMode === "local" && !store.hydrated)) return <ConnectionStateScreen title="Abrindo sua adega" message="Estamos carregando suas prateleiras." />;
   if (dataMode === "signed-out" && neonClient) {
-    return <AuthScreen client={neonClient} onAuthenticated={(user) => store.loadRemoteCellar(neonClient, user)} onOpenDemo={openLocalDemo} />;
+    return <AuthScreen client={neonClient} onAuthenticated={(user) => store.loadRemoteCellar(neonClient, user)} onOpenDemo={openLocalDemo} connectionWarning={store.connectionError} />;
   }
   if (dataMode === "error") return <ConnectionErrorScreen message={store.connectionError} onOpenDemo={openLocalDemo} />;
   if (store.setupPending || (dataMode === "local" && showLocalSetup)) {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createExampleCellar, type Bottle, type CellarState, type Shelf } from "@/lib/cellar";
+import { isAuthConnectionError } from "@/lib/auth-messages";
 import type { BarcodeAssociation, CellarRepository, CellarUpdate, ShelfInput } from "@/lib/cellar-repository";
 import { validateCellarSetup, type CellarSetup } from "@/lib/cellar-setup";
 import { createLocalRepository, readStoredCellar, writeStoredCellar } from "@/lib/local/local-repository";
@@ -66,6 +67,12 @@ export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
             setHydrated(true);
             return;
           }
+          if (isAuthConnectionError(error)) {
+            setConnectionError("Não foi possível conectar ao serviço de acesso. Tente novamente ou explore a demonstração.");
+            setDataMode("signed-out");
+            setHydrated(true);
+            return;
+          }
           setConnectionError(error.message);
           setDataMode("error");
           setHydrated(true);
@@ -79,6 +86,12 @@ export function useCellar(onCellarReplaced: (cellar: CellarState) => void) {
         void loadRemoteCellar(client, data.user);
       }).catch((error: unknown) => {
         setNeonClient(client);
+        if (isAuthConnectionError(error)) {
+          setConnectionError("Não foi possível conectar ao serviço de acesso. Tente novamente ou explore a demonstração.");
+          setDataMode("signed-out");
+          setHydrated(true);
+          return;
+        }
         setConnectionError(error instanceof Error ? error.message : "Não foi possível conectar ao Neon.");
         setDataMode("error");
         setHydrated(true);

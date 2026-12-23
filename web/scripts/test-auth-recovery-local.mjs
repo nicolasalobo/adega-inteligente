@@ -55,6 +55,12 @@ try {
   await page.getByRole("button", { name: "Salvar nova senha" }).click();
   await page.getByRole("status").filter({ hasText: "Sua senha foi atualizada" }).waitFor();
   assert.ok(requests.some(r => r.method === "POST" && r.path.endsWith("reset-password") && r.body.token === "token-sintetico"));
+  const offlinePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await offlinePage.route("**/*.neon.tech/**", route => route.abort());
+  await offlinePage.goto(origin);
+  await offlinePage.getByRole("status").filter({ hasText: "Não foi possível conectar ao serviço de acesso" }).waitFor();
+  await offlinePage.getByRole("button", { name: "Explorar demonstração" }).click();
+  await offlinePage.getByRole("status").filter({ hasText: "Demonstração com dados fictícios" }).waitFor();
   console.log("Recuperação de senha aprovada no Chrome com serviço de autenticação simulado.");
 } finally {
   await browser?.close();
