@@ -28,6 +28,7 @@
     "test:pwa-local": "node scripts/test-pwa-local.mjs",
     "test:cellar-setup-local": "node scripts/test-cellar-setup-local.mjs",
     "test:bottle-actions-local": "node scripts/test-bottle-actions-local.mjs",
+    "test:auth-recovery-local": "node scripts/test-auth-recovery-local.mjs",
     "test:migrations:local": "node scripts/test-migrations-local.mjs"
   },
   "dependencies": {

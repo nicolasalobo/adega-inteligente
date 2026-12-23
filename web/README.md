@@ -67,6 +67,8 @@ Fontes de referência dos códigos testados: EAN `7892500022445` aparece como Vi
 
 ## Banco e autenticação
 
+A tela de entrada oferece recuperação de senha por link enviado pelo Neon Auth. O domínio público da aplicação e o endereço `/redefinir-senha` precisam estar autorizados na configuração de autenticação da branch. O envio real depende do serviço de e-mail configurado no Neon. O teste `npm run test:auth-recovery-local` verifica o fluxo no Chrome com respostas simuladas, sem enviar e-mails. A entrega de e-mail e a redefinição em uma conta real ainda precisam ser verificadas em um ambiente autorizado.
+
 O projeto usa Neon Postgres, Neon Auth e a Data API. O cadastro cria a adega e a primeira prateleira; login e consultas usam o endereço público do endpoint, sem senha do banco no navegador. O Postgres aplica RLS para separar os dados por proprietário. O branch de desenvolvimento é Free, persistente (`Expires: Never`) e tem as migrations 0001–0014.
 
 A estrutura 0001–0014 já está aplicada no branch de desenvolvimento. Não reaplique essas migrations. Para migrations futuras ou seed, copie a connection string direta do botão **Connect** no branch `fase4-dev-persistente-20261124` para `DATABASE_URL` dentro de `.env.local`, confira o ID `br-falling-base-beux9a0a` no console e só então execute:
