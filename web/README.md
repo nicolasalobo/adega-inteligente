@@ -65,6 +65,12 @@ Para regressão determinística: `npm run test:identification`, `npm run test:ph
 
 Fontes de referência dos códigos testados: EAN `7892500022445` aparece como Vinho Chileno Panul Carménère 750 ml no [Atacadão](https://www.atacadao.com.br/vinho-chileno-panul-carmenere-garrafa-com-750ml-82045/p) e em tabela oficial de compras do [Diário Oficial de Mato Grosso do Sul](https://assets.imprensaoficial.ms.gov.br/public/prd/Diario%20Oficial/2026/04/06/DO12118_06_04_2026_SUP_1.pdf). A [busca pública pelo EAN `8436559528924`](https://barcode-list.ru/barcode/RU/%D0%9F%D0%BE%D0%B8%D1%81%D0%BA.htm?barcode=SAUVIGNON) lista Montecruz Cabernet Sauvignon 750 ml; o [produtor confirma o rótulo e a uva](https://bodegasfernandocastro.com/en/wines/montecruz-cabernet-sauvignon/), mas não publica esse EAN. Confirme no rótulo físico. Open Food Facts foi consultado ao vivo para ambos e retornou HTTP 404 sem ficha; isso não confirma nenhuma correspondência externa.
 
+## Instalação no celular
+
+Na tela da adega, use **Instalar app**. O Chrome pode apresentar a instalação do próprio navegador. No iPhone ou iPad, abra no Safari e use **Compartilhar → Adicionar à Tela de Início**. A instalação exige HTTPS em produção. Sem internet, o app mostra um aviso e permite tentar novamente. Os dados da conta permanecem no servidor e precisam de conexão para consulta e alteração.
+
+Após `npm run build`, `npm run test:pwa-offline` verifica no Chrome a orientação de instalação, o aviso sem conexão e a reconexão. A instalação em um aparelho físico ainda precisa ser validada.
+
 ## Banco e autenticação
 
 A tela de entrada oferece recuperação de senha por link enviado pelo Neon Auth. O domínio público da aplicação e o endereço `/redefinir-senha` precisam estar autorizados na configuração de autenticação da branch. O envio real depende do serviço de e-mail configurado no Neon. O teste `npm run test:auth-recovery-local` verifica o fluxo no Chrome com respostas simuladas, sem enviar e-mails. A entrega de e-mail e a redefinição em uma conta real ainda precisam ser verificadas em um ambiente autorizado.
