@@ -157,6 +157,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .barcode-search-note { margin: 0; padding: 12px 20px; color: #665d54; font-size: 13px; line-height: 1.45; }
 .search-registration { padding: 0 20px 12px; }
 .search-registration .secondary-button { width: auto; height: auto; min-height: 44px; padding: 0 12px; font-size: 13px; }
+.install-app-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 9px; border: 1px solid #e8e2d8; border-radius: 9px; background: #fffefa; color: #713641; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.install-app-button:hover { background: #f5e9eb; }
+.install-help { max-width: 430px; }
+.install-help p { color: #665d54; font-size: 14px; line-height: 1.5; }
+.install-help p svg { vertical-align: middle; }
 .search-clear:hover { color: var(--wine); }
 
 .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 276px; }

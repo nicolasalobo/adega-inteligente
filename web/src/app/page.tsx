@@ -13,6 +13,7 @@ import { CellarStatsRow } from "@/components/CellarStatsRow";
 import { ConnectionErrorScreen, ConnectionStateScreen } from "@/components/ConnectionScreens";
 import { HistoryView } from "@/components/HistoryView";
 import { PositionPanel } from "@/components/PositionPanel";
+import { InstallAppButton } from "@/components/PwaSupport";
 import { ReviewModal } from "@/components/ReviewModal";
 import { ShelfEditor } from "@/components/ShelfEditor";
 import { WineList } from "@/components/WineList";
@@ -252,6 +253,7 @@ export default function Home() {
           <div className="breadcrumbs"><span>{store.cellarName}</span><span className="breadcrumb-slash">/</span><strong>{view === "map" ? "Mapa" : view === "history" ? "Histórico" : "Vinhos"}</strong></div>
           <div className="topbar-right">
             <span className="topbar-note"><span className="status-pulse" /> {isRemote ? "Sincronizado com sua conta" : "Seus dados estão neste dispositivo"}</span>
+            <InstallAppButton />
             <button className="profile-button" aria-label={isRemote ? `Sair da conta ${store.accountEmail}` : "Perfil da demonstração local"} title={isRemote ? "Sair da conta" : "Demonstração local"} onClick={() => { if (isRemote) void signOut(); }}>{isRemote ? (store.accountEmail[0]?.toLocaleUpperCase("pt-BR") ?? "V") : "N"}</button>
           </div>
         </header>
