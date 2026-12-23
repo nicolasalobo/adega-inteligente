@@ -35,4 +35,7 @@ jobs:
       - run: npm run test:bottle-actions-local
         env:
           PLAYWRIGHT_CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+      - run: npm run test:auth-recovery-local
+        env:
+          PLAYWRIGHT_CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
       - run: npm run test:migrations:local
