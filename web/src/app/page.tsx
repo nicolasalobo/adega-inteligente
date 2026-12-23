@@ -357,7 +357,7 @@ export default function Home() {
       {searchScannerOpen && <BarcodeScanner onCancel={() => setSearchScannerOpen(false)} onDetected={(ean13) => { setSearchScannerOpen(false); setSearch(ean13); setCountryFilter(null); setGrapeFilter(null); setReadyOnly(false); setView("wines"); }} />}
       {showAddShelf && <ShelfEditor onClose={() => setShowAddShelf(false)} onSave={addShelf} />}
       {reviewingBottle && <ReviewModal bottleName={wineById.get(reviewingBottle.wineId)?.name ?? "Garrafa"} review={(cellar.reviews ?? []).find(item => item.bottleId === reviewingBottle.id)} onClose={() => setReviewingBottle(null)} onSave={(rating, comment) => saveReview(reviewingBottle, rating, comment)} />}
-      {editingWine && <WineEditor key={editingWine.id} wine={editingWine} onClose={() => setEditingWine(null)} onSave={(draft) => updateWine(editingWine.id, draft)} />}
+      {editingWine && <WineEditor key={editingWine.id} wine={editingWine} shelves={cellar.shelves} bottles={cellar.bottles} onClose={() => setEditingWine(null)} onSave={(draft) => updateWine(editingWine.id, draft)} />}
       {editingShelf && <ShelfEditor key={editingShelf.id} shelf={editingShelf} onClose={() => setEditingShelf(null)} onSave={(shelf) => updateShelf(editingShelf.id, shelf)} />}
       {toast && <div className="toast-message" role="status"><span><Check size={15} /></span>{toast}</div>}
     </div>

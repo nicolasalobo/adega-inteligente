@@ -2,18 +2,25 @@
 
 import { Check, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import type { Wine } from "@/lib/cellar";
+import type { Bottle, Shelf, Wine } from "@/lib/cellar";
 import { DrinkingWindowFields } from "@/components/DrinkingWindowFields";
+import { CountryOptions } from "@/components/CountryOptions";
+import { countryForRules } from "@/lib/countries";
 import { validateDrinkingWindow } from "@/lib/drinking-window";
 import { isValidVintage, type WineDraft } from "@/lib/wine";
 
-export function WineEditor({ wine, onClose, onSave }: { wine: Wine; onClose: () => void; onSave: (draft: WineDraft) => Promise<void> }) {
+export function WineEditor({ wine, shelves, bottles, onClose, onSave }: { wine: Wine; shelves: Shelf[]; bottles: Bottle[]; onClose: () => void; onSave: (draft: WineDraft) => Promise<void> }) {
   const [draft, setDraft] = useState<WineDraft>({ name: wine.name, producer: wine.producer, vintage: wine.vintage, country: wine.country, region: wine.region, grape: wine.grape, customValue: wine.customValue ?? "", drinkFromYear: wine.drinkFromYear ?? null, drinkUntilYear: wine.drinkUntilYear ?? null });
   const [unknownVintage, setUnknownVintage] = useState(!wine.vintage);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const validVintage = unknownVintage ? !draft.vintage.trim() : isValidVintage(draft.vintage);
   const canSave = Boolean(draft.name.trim() && draft.producer.trim() && validVintage && !validateDrinkingWindow(draft));
+  const assignedCountryRules = bottles.filter((bottle) => bottle.wineId === wine.id).flatMap((bottle) => {
+    const shelf = shelves.find((item) => item.id === bottle.shelfId);
+    if (shelf?.organization !== "structured" || shelf.rule?.criterion !== "country") return [];
+    return [shelf.rule.values[(shelf.rule.axis === "row" ? bottle.row : bottle.column) - 1]].filter((value): value is string => Boolean(value));
+  });
 
   function update(field: Exclude<keyof WineDraft, "drinkFromYear" | "drinkUntilYear">, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -25,7 +32,7 @@ export function WineEditor({ wine, onClose, onSave }: { wine: Wine; onClose: () 
     event.preventDefault();
     if (!canSave || saving) return;
     setSaving(true);
-    try { await onSave(draft); }
+    try { await onSave({ ...draft, country: countryForRules(draft.country, assignedCountryRules) }); }
     catch (saveError) { setError(saveError instanceof Error ? saveError.message : "Não foi possível editar a ficha."); }
     finally { setSaving(false); }
   }
@@ -41,7 +48,8 @@ export function WineEditor({ wine, onClose, onSave }: { wine: Wine; onClose: () 
             <label className="vintage-choice"><input type="checkbox" checked={unknownVintage} onChange={(event) => { setUnknownVintage(event.target.checked); if (event.target.checked) setDraft((current) => ({ ...current, vintage: "" })); setError(""); }} /> Sem safra / não sei</label>
             {draft.vintage && !isValidVintage(draft.vintage) && <small className="form-error">Informe um ano entre 1900 e {new Date().getFullYear()}.</small>}
           </div>
-          <label className="field"><span>País</span><input value={draft.country} onChange={(event) => update("country", event.target.value)} /></label>
+          <label className="field"><span>País</span><input list="edit-wine-countries" value={draft.country} onChange={(event) => update("country", event.target.value)} onBlur={() => update("country", countryForRules(draft.country, assignedCountryRules))} /></label>
+          <CountryOptions id="edit-wine-countries" />
           <label className="field"><span>Região</span><input value={draft.region} onChange={(event) => update("region", event.target.value)} /></label>
           <label className="field"><span>Uva(s)</span><input value={draft.grape} onChange={(event) => update("grape", event.target.value)} /></label>
           <label className="field full"><span>Categoria personalizada</span><input value={draft.customValue ?? ""} onChange={(event) => update("customValue", event.target.value)} /></label>

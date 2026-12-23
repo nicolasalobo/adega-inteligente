@@ -4,6 +4,8 @@ import { ArrowDownRight, Check, Leaf, LoaderCircle, Plus, Search, X } from "luci
 import { useMemo, useState, type FormEvent } from "react";
 import { BarcodeIdentification } from "@/components/BarcodeIdentification";
 import { DrinkingWindowFields } from "@/components/DrinkingWindowFields";
+import { CountryOptions } from "@/components/CountryOptions";
+import { countryForShelf } from "@/lib/countries";
 import { validateDrinkingWindow } from "@/lib/drinking-window";
 import { findWines, noFilters } from "@/lib/find";
 import { criterionLabel, type Bottle, type Shelf, type Wine } from "@/lib/cellar";
@@ -75,12 +77,13 @@ export function AddBottleFlow({
   const [barcodeAssociation, setBarcodeAssociation] = useState<BarcodeAssociation | null>(null);
   const [confirmBarcodeAssociation, setConfirmBarcodeAssociation] = useState(false);
   const shelf = shelves.find((item) => item.id === shelfId) ?? shelves[0];
+  const normalizedDraft = { ...draft, country: countryForShelf(draft.country, shelf) };
   const reserved = useMemo(() => occupiedPositionKeys(bottles), [bottles]);
   const duplicateMatch = findDuplicateWine(wines, draft);
   // A RPC e o modo local reaproveitam a ficha existente sem alterar seus campos.
   // Portanto, as posições precisam ser calculadas com essa ficha, não com os
   // campos novos que serão descartados em caso de duplicata.
-  const effectiveWine = duplicateMatch ?? mergeDraftWithExisting(draft);
+  const effectiveWine = duplicateMatch ?? mergeDraftWithExisting(normalizedDraft);
   const positions = shelf ? shelfPositions(shelf) : [];
   const eligiblePositions = shelf ? findEligiblePositions(shelf, effectiveWine, reserved) : [];
   const eligibleSet = new Set(eligiblePositions.map((position) => position.key));
@@ -221,7 +224,7 @@ export function AddBottleFlow({
     }
     setSaving(true);
     try {
-      await onSave(draft, shelf, selectedPositions, confirmBarcodeAssociation ? barcodeAssociation : null);
+      await onSave(normalizedDraft, shelf, selectedPositions, confirmBarcodeAssociation ? barcodeAssociation : null);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Não foi possível salvar as garrafas.");
     } finally {
@@ -231,7 +234,7 @@ export function AddBottleFlow({
 
   if (reviewing && shelf) {
     // Ao reaproveitar uma ficha, o banco preserva os dados existentes.
-    const reviewedWine = duplicateMatch ?? draft;
+    const reviewedWine = duplicateMatch ?? normalizedDraft;
     const reviewFields: Array<[string, string]> = [
       ["Nome", reviewedWine.name], ["Produtor", reviewedWine.producer],
       ["Safra", reviewedWine.vintage || "Sem safra / não sei"], ["País", reviewedWine.country],
@@ -327,7 +330,8 @@ export function AddBottleFlow({
               {draft.vintage && !isValidVintage(draft.vintage) && <small className="form-error">Informe um ano entre 1900 e {new Date().getFullYear()}.</small>}
               {draft.vintage && isValidVintage(draft.vintage) && vintageFromCatalog && <label className="vintage-choice"><input type="checkbox" checked={vintageConfirmed} onChange={(event) => setVintageConfirmed(event.target.checked)} /> Confirmei a safra no rótulo</label>}
             </div>
-            <label className="field"><span>País{isRuleField(shelf, "country") && <i>*</i>}</span><input value={draft.country} onChange={(event) => updateDraft("country", event.target.value)} placeholder="Ex.: Argentina" required={isRuleField(shelf, "country")} /></label>
+            <label className="field"><span>País{isRuleField(shelf, "country") && <i>*</i>}</span><input list="add-wine-countries" value={draft.country} onChange={(event) => updateDraft("country", event.target.value)} onBlur={() => { const normalized = countryForShelf(draft.country, shelf); if (normalized !== draft.country) updateDraft("country", normalized); }} placeholder="Ex.: Argentina" required={isRuleField(shelf, "country")} /></label>
+            <CountryOptions id="add-wine-countries" />
             <label className="field"><span>Região{isRuleField(shelf, "region") && <i>*</i>}</span><input value={draft.region} onChange={(event) => updateDraft("region", event.target.value)} placeholder="Ex.: Mendoza" required={isRuleField(shelf, "region")} /></label>
             <label className="field"><span>Uva(s){isRuleField(shelf, "grape") && <i>*</i>}</span><input value={draft.grape} onChange={(event) => updateDraft("grape", event.target.value)} placeholder="Ex.: Malbec" required={isRuleField(shelf, "grape")} /></label>
             {shelf?.organization === "structured" && shelf.rule?.criterion === "custom" && <label className="field full"><span>{criterionNames.custom} <i>*</i></span><input value={draft.customValue ?? ""} onChange={(event) => updateDraft("customValue", event.target.value)} placeholder="Informe o valor desta categoria" required={isRuleField(shelf, "customValue")} /></label>}

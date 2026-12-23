@@ -28,6 +28,8 @@ As rotas de busca exigem uma sessão ativa na adega e chamam a WineAPI pelo serv
 
 Ao buscar no cadastro, as fichas já existentes na própria adega também aparecem por nome, produtor ou safra, inclusive na demonstração local e quando o catálogo externo falha. Escolher uma ficha exige revisar e confirmar novamente a safra e o reaproveitamento antes de adicionar garrafas.
 
+Nos campos de país, a aplicação sugere nomes comuns em português e padroniza variantes conhecidas; países não listados continuam aceitos. Quando uma prateleira existente usa outra grafia para o mesmo país, o cadastro preserva o valor da regra para que a posição continue compatível com o banco.
+
 ## Identificação por EAN-13 e fotografia — Fase 2
 
 O cadastro aceita EAN-13 digitado ou lido pelo scanner `@zxing/browser`. A validação inclui o dígito verificador no cliente, no servidor e na migration. O scanner pede a câmera traseira quando disponível; requer HTTPS, mostra erros de permissão/dispositivo, cancela e libera os tracks de mídia ao fechar ou após uma leitura válida. O cadastro manual e a busca textual WineAPI existentes continuam disponíveis.
