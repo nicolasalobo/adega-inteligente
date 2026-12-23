@@ -49,6 +49,7 @@ export default function Home() {
   const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
   const [showAddBottle, setShowAddBottle] = useState(false);
   const [preferredPositionKey, setPreferredPositionKey] = useState<string | null>(null);
+  const [registrationSearch, setRegistrationSearch] = useState<{ query: string; ean: string }>({ query: "", ean: "" });
   const [showAddShelf, setShowAddShelf] = useState(false);
   const [showLocalSetup, setShowLocalSetup] = useState(false);
   const [editingShelf, setEditingShelf] = useState<Shelf | null>(null);
@@ -119,6 +120,7 @@ export default function Home() {
     setSelectedPosition(positions[0]?.key ?? null);
     setShowAddBottle(false);
     setPreferredPositionKey(null);
+    setRegistrationSearch({ query: "", ean: "" });
     setToast(`${positions.length} ${positions.length === 1 ? "garrafa adicionada" : "garrafas adicionadas"} à adega`);
   }
 
@@ -192,6 +194,14 @@ export default function Home() {
 
   function openBottleModal(positionKeyToPreselect: string | null = null) {
     setPreferredPositionKey(positionKeyToPreselect);
+    setRegistrationSearch({ query: "", ean: "" });
+    setShowAddBottle(true);
+  }
+
+  function registerFromSearch() {
+    const ean = normalizeEan13(search);
+    setPreferredPositionKey(null);
+    setRegistrationSearch({ query: ean ? "" : search.trim(), ean: ean ?? "" });
     setShowAddBottle(true);
   }
 
@@ -278,7 +288,14 @@ export default function Home() {
               <div className="toolbar-actions">
                 <label className="search-box">
                   <Search size={16} />
-                  <input ref={searchInput} value={search} onChange={(event) => { const value = event.target.value; setSearch(value); if (normalizeEan13(value)) { setCountryFilter(null); setGrapeFilter(null); setReadyOnly(false); setView("wines"); } }} placeholder="Nome ou código de barras" aria-label="Buscar vinho na adega" id="cellar-search" />
+                  <input ref={searchInput} value={search} onChange={(event) => {
+                    const value = event.target.value;
+                    setSearch(value);
+                    if (normalizeEan13(value) || (view === "map" && value.trim())) {
+                      setCountryFilter(null); setGrapeFilter(null); setReadyOnly(false); setView("wines");
+                    }
+                  }} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); if (search.trim() && view === "map") setView("wines"); } }}
+                    placeholder="Nome ou código de barras" aria-label="Buscar vinho na adega" id="cellar-search" />
                   {search && <button type="button" className="search-clear" onClick={() => setSearch("")} aria-label="Limpar busca"><X size={14} /></button>}
                   {!search && <kbd>Ctrl K</kbd>}
                 </label>
@@ -292,6 +309,10 @@ export default function Home() {
             </div>
 
             {view === "wines" && normalizeEan13(search) && <p className="barcode-search-note" role="status">Busca por código na sua adega: aparecem os vinhos aos quais este código foi associado no cadastro.</p>}
+            {view === "wines" && search.trim() && !displayedWines.length && !countryFilter && !grapeFilter && !readyOnly &&
+              <div className="search-registration"><button type="button" className="secondary-button" onClick={registerFromSearch}>
+                <Plus size={16} /> {normalizeEan13(search) ? "Cadastrar com este código" : "Buscar este nome no cadastro"}
+              </button></div>}
 
             {view === "map" ? (
               <CellarMap
@@ -350,7 +371,9 @@ export default function Home() {
         </div>
       </main>
 
-      {showAddBottle && <AddBottleFlow shelves={cellar.shelves} wines={cellar.wines} bottles={cellar.bottles} neonClient={neonClient} canIdentify={isRemote} initialShelfId={activeShelf.id} initialPositionKey={preferredPositionKey} onClose={() => { setShowAddBottle(false); setPreferredPositionKey(null); }} onSave={addBottles} />}
+      {showAddBottle && <AddBottleFlow shelves={cellar.shelves} wines={cellar.wines} bottles={cellar.bottles} neonClient={neonClient} canIdentify={isRemote} initialShelfId={activeShelf.id} initialPositionKey={preferredPositionKey}
+        initialQuery={registrationSearch.query} initialEan={registrationSearch.ean}
+        onClose={() => { setShowAddBottle(false); setPreferredPositionKey(null); setRegistrationSearch({ query: "", ean: "" }); }} onSave={addBottles} />}
       {searchScannerOpen && <BarcodeScanner onCancel={() => setSearchScannerOpen(false)} onDetected={(ean13) => { setSearchScannerOpen(false); setSearch(ean13); setCountryFilter(null); setGrapeFilter(null); setReadyOnly(false); setView("wines"); }} />}
       {showAddShelf && <ShelfEditor onClose={() => setShowAddShelf(false)} onSave={addShelf} />}
       {reviewingBottle && <ReviewModal bottleName={wineById.get(reviewingBottle.wineId)?.name ?? "Garrafa"} review={(cellar.reviews ?? []).find(item => item.bottleId === reviewingBottle.id)} onClose={() => setReviewingBottle(null)} onSave={(rating, comment) => saveReview(reviewingBottle, rating, comment)} />}
